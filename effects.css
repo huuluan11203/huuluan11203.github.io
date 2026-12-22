@@ -1,0 +1,206 @@
+/* Original glass, refraction and highlight maps from liquid-glass.js. */
+:root {
+  /* ---- Độ đục của kính (giống bản mẫu Liquid Glass) ---- */
+  --glass-tint: rgba(12, 12, 16, 0.22);    /* lớp tối phủ trên kính */
+  --glass-bg: rgba(255, 255, 255, 0.04);   /* lớp trắng phủ trên kính */
+  --glass-blur: 10px;                      /* chỉ dùng ở chế độ dự phòng */
+  --glass-saturate: 170%;                  /* chỉ dùng ở chế độ dự phòng */
+  --lg-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+
+  /* ---- Tán sắc giả (chỉ ở chế độ dự phòng): 0 → 1 ---- */
+  --disperse: 0.25;
+
+  /* ---- Viền khung kính (chỉ ở chế độ dự phòng) ---- */
+  --glass-edge-width: 1px;
+
+  --glass-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),
+    0 6px 20px rgba(0, 0, 0, 0.18);
+  --glass-edge: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.14) 18%, rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, 0.1) 82%, rgba(255, 255, 255, 0.3) 100%);
+  --glass-fringe:
+    radial-gradient(140% 110% at 0% 0%, transparent 62%, rgba(255, 120, 90, calc(0.1 * var(--disperse))) 70%, transparent 76%),
+    radial-gradient(140% 110% at 100% 100%, transparent 62%, rgba(90, 140, 255, calc(0.12 * var(--disperse))) 70%, transparent 76%);
+  --btn-glow: 1.5;          /* 0.5 = dịu, 1.5 = rất rực */
+  --btn-glow-rgb: 255, 255, 255; /* màu quầng sáng xung quanh nút */
+  --btn-glow-speed: 2s; /* nhịp sáng lên / dịu xuống */
+  --paper: #e7e7ea;
+  --header-bar-bg: rgba(6, 8, 10, 0.3);
+}
+
+[data-theme="light"] {
+  --glass-tint: rgba(171, 171, 171, 0.26);
+  --glass-bg: rgba(20, 22, 30, 0.06);
+  --glass-edge: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.18) 18%, rgba(20, 22, 30, 0.06) 45%,
+    rgba(20, 22, 30, 0.12) 72%, rgba(255, 255, 255, 0.35) 100%);
+  --glass-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0.5px rgba(15, 16, 22, 0.16),
+    0 8px 24px rgba(15, 16, 24, 0.14);
+  --header-bar-bg: rgba(236, 236, 240, 0.38);
+  --header-bar-border: rgba(22, 22, 28, 0.08);
+  --header-bar-shadow: 0 10px 30px rgba(20, 20, 30, 0.06);
+  --btn-glow-rgb: 22, 24, 34; /* quầng khi hover đổi sang màu tối trên nền sáng */
+  --btn-glow: 0.95;
+}
+
+.glass {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    var(--glass-fringe),
+    linear-gradient(var(--glass-bg), var(--glass-bg)),
+    linear-gradient(var(--glass-tint), var(--glass-tint)),
+    var(--lg-spec) 0 0 / 100% 100% no-repeat;
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+  border: none;
+  box-shadow: var(--glass-shadow);
+  /* Ánh phản chiếu (specular) do liquid-glass.js đặt = url(map). Là lớp nền dưới cùng,
+     nằm ngay trên nền đã khúc xạ và dưới lớp tint — đúng thứ tự như khi còn nằm trong
+     SVG filter, nhưng rẻ hơn nhiều: feImage trong backdrop-filter bị vẽ lại mỗi khung hình. */
+  --lg-spec: none;
+}
+
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--glass-edge-width);
+  background: var(--glass-edge);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---- Chế độ khúc xạ (Chromium): liquid-glass.js gắn .is-refract và đặt
+   --lg-filter = url(#lg-N), --lg-spec = url(specular). Tán sắc đã nằm trong SVG filter
+   nên bỏ lớp tán sắc giả và viền gradient. ---- */
+.is-refract {
+  --glass-fringe: none;
+  -webkit-backdrop-filter: var(--lg-filter);
+  backdrop-filter: var(--lg-filter);
+}
+
+.is-refract::before {
+  display: none;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--panel); }
+}
+
+:is(a, button).glass {
+  --glass-blur: 22px;
+  transition: box-shadow .3s, filter .3s;
+}
+
+:is(a, button).glass:is(:hover, :focus-visible) {
+  --glass-bg: rgba(255, 255, 255, 0.14);   /* glass buttons get brighter */
+  transform: none;                          /* glow only — no lift / scale */
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(var(--btn-glow-rgb), calc(0.26 * var(--btn-glow))),
+    0 0 18px rgba(var(--btn-glow-rgb), calc(0.42 * var(--btn-glow))),
+    0 0 44px rgba(var(--btn-glow-rgb), calc(0.18 * var(--btn-glow)));
+  animation: btnGlowPulse var(--btn-glow-speed) ease-in-out infinite alternate;
+}
+
+/* gentle twinkle: the halo breathes brighter / softer */
+@keyframes btnGlowPulse {
+  from {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.22),
+      0 0 0 1px rgba(var(--btn-glow-rgb), calc(0.22 * var(--btn-glow))),
+      0 0 14px rgba(var(--btn-glow-rgb), calc(0.32 * var(--btn-glow))),
+      0 0 34px rgba(var(--btn-glow-rgb), calc(0.12 * var(--btn-glow)));
+  }
+  to {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(var(--btn-glow-rgb), calc(0.34 * var(--btn-glow))),
+      0 0 26px rgba(var(--btn-glow-rgb), calc(0.55 * var(--btn-glow))),
+      0 0 60px rgba(var(--btn-glow-rgb), calc(0.26 * var(--btn-glow)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button).glass:is(:hover, :focus-visible) { animation: none; }
+}
+
+.dot-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+  contain: strict;
+}
+
+main,
+footer {
+  position: relative;
+  z-index: 1;
+}
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  contain: strict;
+}
+
+.aurora-bg.aurora-fallback {
+  background:
+    radial-gradient(60% 40% at 15% 25%, rgba(140, 90, 250, 0.45), transparent 70%),
+    radial-gradient(60% 40% at 85% 25%, rgba(100, 120, 250, 0.45), transparent 70%),
+    radial-gradient(70% 35% at 50% 72%, rgba(110, 80, 230, 0.4), transparent 70%);
+}
+
+[data-theme="light"] .aurora-bg.aurora-fallback {
+  background:
+    radial-gradient(60% 40% at 15% 25%, rgba(30, 30, 38, 0.28), transparent 70%),
+    radial-gradient(60% 40% at 85% 25%, rgba(30, 30, 38, 0.24), transparent 70%),
+    radial-gradient(70% 35% at 50% 72%, rgba(30, 30, 38, 0.22), transparent 70%),
+    var(--paper);
+}
+
+:root {
+  --name-opacity: 0.28;   /* độ đặc thân chữ: 0 = trong suốt hẳn, 1 = trắng đặc */
+  --name-shine: 0.95;     /* vệt sáng ở mép trên-trái */
+  --name-rim: 0.5;        /* viền sáng mảnh quanh chữ */
+  --name-shadow: 0.45;    /* bóng đổ phía dưới */
+
+  /* chế độ sáng: tên đổi sang màu tối */
+  --name-color-light: #1c1c22; /* màu thân chữ */
+  --name-opacity-light: 0.85;  /* độ đặc thân chữ: 0 = trong suốt hẳn, 1 = đặc */
+}
+.name-glass-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Độ mờ từng lớp của filter #name-glass lấy từ các biến trên (chỉ một màu trắng) */
+.ng-body { flood-color: #ffffff; flood-opacity: var(--name-opacity); }
+.ng-shine { flood-color: #ffffff; flood-opacity: var(--name-shine); }
+.ng-low { flood-color: #ffffff; flood-opacity: calc(var(--name-shine) * 0.35); }
+.ng-rim { flood-color: #ffffff; flood-opacity: var(--name-rim); }
+.ng-shadow { flood-color: #05040c; flood-opacity: var(--name-shadow); }
+
+[data-theme="light"] .ng-body { flood-color: var(--name-color-light); flood-opacity: var(--name-opacity-light); }
+[data-theme="light"] .ng-rim { flood-color: var(--name-color-light); }
+[data-theme="light"] .ng-shadow { flood-opacity: calc(var(--name-shadow) * 0.35); }

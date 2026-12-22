@@ -1,370 +1,226 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bùi Hữu Luân — Software Engineer | Portfolio</title>
-    <!-- Áp chế độ sáng/tối đã lưu TRƯỚC khi vẽ trang → không bị nháy tối rồi mới sáng -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bùi Hữu Luân — Full Stack Software Engineer</title>
+    <meta name="description" content="Portfolio của Bùi Hữu Luân, lập trình viên full stack tại TP. Hồ Chí Minh. Phát triển ứng dụng web với Java và Spring Boot." />
+    <link rel="icon" href="assets/icons/code.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/be-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/be-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      (function () {
-        var theme = "dark";
-        try {
-          if (localStorage.getItem("bhl_portfolio_theme") === "light") theme = "light";
-        } catch (e) {}
-        document.documentElement.setAttribute("data-theme", theme);
-      })();
+      try {
+        if (localStorage.getItem("bhl_portfolio_theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch {}
     </script>
-    <meta
-      name="description"
-      content="Portfolio của Bùi Hữu Luân — Full Stack Software Engineer (Java / Spring Boot), sinh viên Công nghệ Thông tin, Đại học Sài Gòn."
-    />
-
-    <!-- Google Fonts: Be Vietnam Pro (Vietnamese + Latin) & JetBrains Mono (technical accents) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Font chữ ký cho tên ở hero. display=block: chờ font tải xong mới hiện,
-         tránh tên nhảy từ font khác sang (tên vốn đang fade-in nên không thấy trễ) -->
-    <link href="https://fonts.googleapis.com/css2?family=Momo+Signature&display=block" rel="stylesheet" />
-
-    <!-- Icon: Font Awesome Free 6.5.2 (CC BY 4.0, https://fontawesome.com/license/free), nhúng thẳng dạng SVG
-         thay vì tải cả bộ CSS + font icon (~377KB) chỉ để dùng 8 icon -->
-
+    <link rel="stylesheet" href="effects.css" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="main.js" defer></script>
+    <script src="dots.js" defer></script>
+    <script src="aurora.js" defer></script>
+    <script src="liquid-glass.js" defer></script>
   </head>
   <body>
-    <!-- Aurora ribbon (WebGL, aurora.js) — under the dot grid -->
     <canvas id="auroraBg" class="aurora-bg" aria-hidden="true"></canvas>
-
-    <!-- Animated dot-grid background (dots.js) -->
     <canvas id="dotBg" class="dot-bg" aria-hidden="true"></canvas>
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+      <symbol id="cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5Zm4 2v6q6 5 12 0v-6m4-2v7"/></symbol>
+      <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></symbol>
+      <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+      <symbol id="briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0m-10 1v3"/></symbol>
+      <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13a8 3.5 0 0 0 16 0v-13M4 12a8 3.5 0 0 0 16 0"/></symbol>
+      <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9m12-9q0 6-12 6"/></symbol>
+      <symbol id="test" viewBox="0 0 24 24"><path d="m3 7 2 2 4-5M3 17l2 2 4-5M13 7h8m-8 10h8"/></symbol>
+      <!-- Font Awesome Free 6.5.2, CC BY 4.0, https://fontawesome.com/license/free -->
+      <symbol id="github" viewBox="0 0 496 512"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></symbol>
+      <symbol id="linkedin" viewBox="0 0 448 512"><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3zM135.4 416H69V202.2h66.5V416zm-33.2-243c-21.3 0-38.5-17.3-38.5-38.5S80.9 96 102.2 96c21.2 0 38.5 17.3 38.5 38.5 0 21.3-17.2 38.5-38.5 38.5zm282.1 243h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9V416z"/></symbol>
+    </svg>
 
-    <!-- Scroll progress bar -->
-    <div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
-
-    <!-- Fixed Top Navigation -->
+    <a class="skip" href="#home" data-en="Skip to content">Đến nội dung chính</a>
     <header class="site-header">
-      <div class="header-inner">
-        <nav class="nav-pill" aria-label="Primary Navigation">
-          <a href="#home" class="nav-link active" data-section="home" data-i18n="nav.home">Trang chủ</a>
-          <a href="#about" class="nav-link" data-section="about" data-i18n="nav.about">Giới thiệu</a>
-          <a href="#contact" class="nav-link" data-section="contact" data-i18n="nav.contact">Liên hệ</a>
-        </nav>
-
-        <div class="header-actions">
-          <button
-            type="button"
-            class="lang-pill"
-            id="langToggleDesktop"
-            aria-label="Switch language between Vietnamese and English"
-          >
-            <span class="lang-opt active" data-lang-ind="vi">VI</span>
-            <span class="lang-sep" aria-hidden="true">/</span>
-            <span class="lang-opt" data-lang-ind="en">EN</span>
+      <div class="container header-inner">
+        <div class="settings">
+          <button id="language" class="glass" type="button" aria-label="VI / EN – Switch to English">
+            <span lang="vi">VI</span> <span aria-hidden="true">/</span> <span lang="en">EN</span>
           </button>
-          <!-- Nút sáng/tối: dùng chung kiểu kính với nút ngôn ngữ (.lang-pill) -->
-          <button
-            type="button"
-            class="lang-pill theme-toggle"
-            id="themeToggleDesktop"
-            aria-pressed="false"
-            aria-label="Chuyển sang chế độ sáng"
-          >
-            <svg class="icon icon-sun theme-icon theme-icon-sun" viewBox="0.5714 0.5714 22.8571 22.8571" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12ZM12 2C12.5523 2 13 2.44772 13 3V5C13 5.55228 12.5523 6 12 6C11.4477 6 11 5.55228 11 5V3C11 2.44772 11.4477 2 12 2ZM19.7071 4.29289C20.0976 4.68342 20.0976 5.31658 19.7071 5.70711L17.7071 7.70711C17.3166 8.09763 16.6834 8.09763 16.2929 7.70711C15.9024 7.31658 15.9024 6.68342 16.2929 6.29289L18.2929 4.29289C18.6834 3.90237 19.3166 3.90237 19.7071 4.29289ZM18 12C18 11.4477 18.4477 11 19 11H21C21.5523 11 22 11.4477 22 12C22 12.5523 21.5523 13 21 13H19C18.4477 13 18 12.5523 18 12ZM16.2929 16.2929C16.6834 15.9024 17.3166 15.9024 17.7071 16.2929L19.7071 18.2929C20.0976 18.6834 20.0976 19.3166 19.7071 19.7071C19.3166 20.0976 18.6834 20.0976 18.2929 19.7071L16.2929 17.7071C15.9024 17.3166 15.9024 16.6834 16.2929 16.2929ZM12 18C12.5523 18 13 18.4477 13 19V21C13 21.5523 12.5523 22 12 22C11.4477 22 11 21.5523 11 21V19C11 18.4477 11.4477 18 12 18ZM7.70711 16.2929C8.09763 16.6834 8.09763 17.3166 7.70711 17.7071L5.70711 19.7071C5.31658 20.0976 4.68342 20.0976 4.29289 19.7071C3.90237 19.3166 3.90237 18.6834 4.29289 18.2929L6.29289 16.2929C6.68342 15.9024 7.31658 15.9024 7.70711 16.2929ZM2 12C2 11.4477 2.44772 11 3 11H5C5.55228 11 6 11.4477 6 12C6 12.5523 5.55228 13 5 13H3C2.44772 13 2 12.5523 2 12ZM4.29289 4.29289C4.68342 3.90237 5.31658 3.90237 5.70711 4.29289L7.70711 6.29289C8.09763 6.68342 8.09763 7.31658 7.70711 7.70711C7.31658 8.09763 6.68342 8.09763 6.29289 7.70711L4.29289 5.70711C3.90237 5.31658 3.90237 4.68342 4.29289 4.29289Z"/></svg>
-            <svg class="icon icon-moon theme-icon theme-icon-moon" viewBox="0 0 384 512" width="0.75em" height="1em" aria-hidden="true" focusable="false"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>
+          <button id="theme" class="circle glass" type="button" aria-label="Chuyển sang chế độ sáng">
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"/>
+              <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5m0-15.6-1.5 1.5M5.7 18.3l-1.5 1.5"/>
+            </svg>
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/>
+            </svg>
+          </button>
+          <button id="menu-toggle" class="glass" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+            <span></span><span></span>
           </button>
         </div>
-
-        <button
-          type="button"
-          class="burger-btn"
-          id="burgerBtn"
-          aria-label="Menu"
-          aria-expanded="false"
-          aria-controls="mobileMenu"
-        >
-          <span class="burger-bar"></span>
-          <span class="burger-bar"></span>
-          <span class="burger-bar"></span>
-        </button>
+        <nav class="glass" id="navigation">
+          <a href="#home" aria-current="location" data-en="Home">Trang chủ</a>
+          <a href="#about" data-en="About">Giới thiệu</a>
+          <a href="#skills" data-en="Experience">Kinh nghiệm</a>
+          <a href="#contact" data-en="Contact">Liên hệ</a>
+        </nav>
       </div>
     </header>
 
-    <!-- Mobile Overlay & Sheet Menu -->
-    <div class="mobile-overlay" id="mobileOverlay" hidden></div>
-    <div class="mobile-sheet" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Navigation Menu" hidden>
-      <nav class="mobile-nav" aria-label="Mobile Navigation">
-        <a href="#home" class="mobile-link active" style="--i: 0" data-section="home" data-i18n="nav.home">Trang chủ</a>
-        <a href="#about" class="mobile-link" style="--i: 1" data-section="about" data-i18n="nav.about">Giới thiệu</a>
-        <a href="#contact" class="mobile-link" style="--i: 2" data-section="contact" data-i18n="nav.contact">Liên hệ</a>
-      </nav>
-
-      <div class="mobile-sheet-actions">
-        <button
-          type="button"
-          class="mobile-lang-btn"
-          id="langToggleMobile"
-          aria-label="Switch language between Vietnamese and English"
-        >
-          <svg class="icon icon-globe" viewBox="0 0 512 512" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M352 256c0 22.2-1.2 43.6-3.3 64H163.3c-2.2-20.4-3.3-41.8-3.3-64s1.2-43.6 3.3-64H348.7c2.2 20.4 3.3 41.8 3.3 64zm28.8-64H503.9c5.3 20.5 8.1 41.9 8.1 64s-2.8 43.5-8.1 64H380.8c2.1-20.6 3.2-42 3.2-64s-1.1-43.4-3.2-64zm112.6-32H376.7c-10-63.9-29.8-117.4-55.3-151.6c78.3 20.7 142 77.5 171.9 151.6zm-149.1 0H167.7c6.1-36.4 15.5-68.6 27-94.7c10.5-23.6 22.2-40.7 33.5-51.5C239.4 3.2 248.7 0 256 0s16.6 3.2 27.8 13.8c11.3 10.8 23 27.9 33.5 51.5c11.6 26 20.9 58.2 27 94.7zm-209 0H18.6C48.6 85.9 112.2 29.1 190.6 8.4C165.1 42.6 145.3 96.1 135.3 160zM8.1 192H131.2c-2.1 20.6-3.2 42-3.2 64s1.1 43.4 3.2 64H8.1C2.8 299.5 0 278.1 0 256s2.8-43.5 8.1-64zM194.7 446.6c-11.6-26-20.9-58.2-27-94.6H344.3c-6.1 36.4-15.5 68.6-27 94.6c-10.5 23.6-22.2 40.7-33.5 51.5C272.6 508.8 263.3 512 256 512s-16.6-3.2-27.8-13.8c-11.3-10.8-23-27.9-33.5-51.5zM135.3 352c10 63.9 29.8 117.4 55.3 151.6C112.2 482.9 48.6 426.1 18.6 352H135.3zm358.1 0c-30 74.1-93.6 130.9-171.9 151.6c25.5-34.2 45.2-87.7 55.3-151.6H493.4z"/></svg>
-          <span data-i18n="nav.switchLabel">Ngôn ngữ: Tiếng Việt → EN</span>
-        </button>
-        <button type="button" class="mobile-lang-btn" id="themeToggleMobile" aria-pressed="false">
-          <svg class="icon icon-circle-half-stroke" viewBox="0 0 512 512" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M448 256c0-106-86-192-192-192V448c106 0 192-86 192-192zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256z"/></svg>
-          <span data-theme-label>Giao diện: Tối → Sáng</span>
-        </button>
-        <a href="#contact" class="mobile-signin-btn" data-i18n="nav.cta">Liên hệ với tôi</a>
-      </div>
-    </div>
-
     <main>
-      <!-- =========================================================
-           HERO
-           ========================================================= -->
-      <section class="page" id="home" aria-label="Hero">
-        <div class="header-spacer" aria-hidden="true"></div>
-
-        <div class="hero" id="heroContent">
-          <h1 class="headline anim">
-            <span class="headline-line line-1">Bùi Hữu Luân</span>
-          </h1>
-
-          <p class="hero-role anim" style="--d: 0.22s">Full Stack · Software Engineer</p>
-
-          <div class="hero-actions anim" style="--d: 0.38s">
-            <a href="#about" class="cta-btn" data-i18n="nav.about">Giới thiệu</a>
-            <a
-              href="https://github.com/huuluan11203"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="dark-action-pill hero-icon-pill"
-              aria-label="GitHub"
-            >
-              <svg class="icon icon-github" viewBox="0 0 496 512" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
-              <span>GitHub</span>
-            </a>
-            <a href="#contact" class="dark-action-pill hero-secondary">
-              <span data-i18n="hero.cta2">Liên hệ</span>
-              <svg class="icon icon-arrow-right" viewBox="0 0 448 512" width="0.875em" height="1em" aria-hidden="true" focusable="false"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg>
-            </a>
+      <section id="home" tabindex="-1">
+        <div class="container hero">
+          <div class="intro">
+            <picture class="portrait">
+              <source srcset="assets/bui-huu-luan.webp" type="image/webp" />
+              <img src="assets/bui-huu-luan.jpg" alt="" width="768" height="1024" fetchpriority="high" />
+            </picture>
+            <h1>Bùi Hữu Luân</h1>
+            <p class="role" lang="en">Full Stack · Software Engineer</p>
+            <div class="actions">
+              <a class="button glass" href="#about" data-en="About me">Giới thiệu</a>
+              <a class="button glass" href="https://github.com/huuluan11203" target="_blank" rel="noopener noreferrer">
+                <svg class="social" aria-hidden="true"><use href="#github"/></svg>
+                GitHub
+              </a>
+              <a class="button glass" href="#contact">
+                <span data-en="Contact">Liên hệ</span>
+                <svg aria-hidden="true"><use href="#arrow"/></svg>
+              </a>
+            </div>
           </div>
-        </div>
-
-        <!-- Engineering Spec Strip (honest highlights) -->
-        <div class="stats-footer hero-facts" id="heroFacts">
-          <div class="stat-item anim" style="--d: 0.68s">
-            <span class="stat-kicker">01 — STACK</span>
-            <span class="hero-fact-title">Java · Spring Boot</span>
-            <span class="stat-label" data-i18n="facts.f1">Full Stack chủ lực</span>
-          </div>
-          <div class="stat-item anim" style="--d: 0.76s">
-            <span class="stat-kicker">02 — DATA</span>
-            <span class="hero-fact-title">PostgreSQL · MySQL</span>
-            <span class="stat-label" data-i18n="facts.f2">Cơ sở dữ liệu quan hệ</span>
-          </div>
-          <div class="stat-item anim" style="--d: 0.84s">
-            <span class="stat-kicker">03 — SYSTEMS</span>
-            <span class="hero-fact-title" data-i18n="facts.f3Title">Thiết kế hệ thống</span>
-            <span class="stat-label" data-i18n="facts.f3">API phân tầng · đồng thời</span>
-          </div>
-          <div class="stat-item anim" style="--d: 0.92s">
-            <span class="stat-kicker">04 — EDU</span>
-            <span class="hero-fact-title" data-i18n="facts.f4Title">Đại học Sài Gòn</span>
-            <span class="stat-label" data-i18n="facts.f4">CNTT · 2022 – 2027</span>
+          <div class="hero-meta">
+            <span class="location">
+              <svg aria-hidden="true"><use href="#pin"/></svg>
+              <span data-en="Ho Chi Minh City">TP. Hồ Chí Minh</span>
+            </span>
+            <span class="availability" data-en="Open to work">Đang tìm cơ hội mới</span>
           </div>
         </div>
       </section>
 
-      <!-- =========================================================
-           01 — ABOUT (Unified Profile Glass Card + Portrait)
-           ========================================================= -->
-      <section class="content-section" id="about">
-        <div class="container">
-          <div class="section-header section-header-compact reveal-on-scroll">
-            <h2 class="section-kicker">01 — <span data-i18n="nav.about">Giới thiệu</span></h2>
+      <section id="about">
+        <div class="container split">
+          <div>
+            <h2 class="eyebrow"><span>01</span> <span data-en="About">Giới thiệu</span></h2>
+            <h3 id="about-heading" data-en="About me">Về tôi</h3>
+            <p data-en="I love solving problems. I love tinkering with something unfamiliar on my own and the joy of finally figuring it out.">Tôi thích tìm cách giải những bài toán, thích cảm giác tự mình mày mò một điều chưa biết và niềm vui khi cuối cùng cũng tìm ra lời giải.</p>
+            <p data-en="I got into tech in 2022, before AI went mainstream. Now it’s 2026, and AI can write code and handle many of the tasks developers do. A lot of people are wondering what that means for the future of the profession…">Năm 2022, tôi bước vào ngành IT khi AI còn chưa phổ biến. Năm 2026, khi AI đã có thể viết code, làm thay nhiều công việc của lập trình viên và khiến không ít người lo lắng về tương lai của nghề…</p>
+            <p data-en="But hey, so what?">Nhưng mà, kệ chứ.</p>
+            <p data-en="I still love coding. I still love learning new things. And I still want to see how far I can go down this road.">Tôi vẫn thích lập trình, vẫn thích học những điều mới và vẫn muốn biết mình có thể đi được bao xa trên con đường này.</p>
+            <p><em data-en="“Keep walking, and you’ll find your way.”">“Cứ bước đi, rồi sẽ tìm thấy con đường.”</em></p>
           </div>
-
-          <div class="about-bento">
-            <!-- Portrait -->
-            <figure class="about-photo-wrap bento-photo reveal-on-scroll">
-              <!-- WebP (87KB) cho trình duyệt hỗ trợ, JPEG (132KB) dự phòng -->
-              <picture>
-                <source srcset="assets/bui-huu-luan.webp" type="image/webp" />
-                <img
-                  src="assets/bui-huu-luan.jpg"
-                  alt="Bùi Hữu Luân"
-                  class="about-photo"
-                  loading="lazy"
-                  decoding="async"
-                  width="640"
-                  height="800"
-                />
-              </picture>
-              <figcaption class="bento-photo-caption">
-                <span class="caption-name">Bùi Hữu Luân</span>
-                <span class="caption-role">Full Stack · HCMC</span>
-              </figcaption>
-            </figure>
-
-            <!-- Unified Liquid-Glass Profile Frame (same glass style as Contact Form) -->
-            <article class="bento-card bento-profile reveal-on-scroll">
-              <div class="profile-intro">
-                <span class="bento-kicker" data-i18n="about.kickerBio">HỒ SƠ</span>
-                <h3 class="about-lead" data-i18n="about.lead">
-                  Sinh viên năm cuối ngành Công nghệ Thông tin tại Đại học Sài Gòn, định hướng Full Stack / Software Engineer.
-                </h3>
-
-                <p class="about-text" data-i18n="about.p1">
-                  Thế mạnh của tôi là Java và Spring Boot: thiết kế RESTful API theo kiến trúc phân tầng, mô hình hoá dữ liệu trên PostgreSQL / MySQL và đảm bảo hệ thống vẫn chạy đúng khi nhiều người dùng thao tác cùng lúc.
-                </p>
-
-                <p class="about-text" data-i18n="about.p2">
-                  Bên cạnh Java, tôi làm việc với JavaScript, C# (ASP.NET Core) và Python. Tôi đang tìm vị trí Fresher Software Developer để đóng góp vào sản phẩm thực tế, làm việc trong môi trường Agile/Scrum và phát triển lên Software Engineer.
-                </p>
-              </div>
-
-              <div class="profile-subgrid">
-                <div class="profile-subcol">
-                  <span class="bento-kicker" data-i18n="about.kickerStack">CÔNG NGHỆ CHÍNH</span>
-                  <ul class="skill-pills">
-                    <li>Java</li>
-                    <li>Spring Boot</li>
-                    <li>RESTful API</li>
-                    <li>PostgreSQL</li>
-                    <li>MySQL</li>
-                    <li>JavaScript</li>
-                    <li>C# · ASP.NET Core</li>
-                    <li>Python</li>
-                    <li>Agile / Scrum</li>
-                  </ul>
-                </div>
-
-                <div class="profile-subcol">
-                  <span class="bento-kicker" data-i18n="about.kickerSpecs">THÔNG TIN</span>
-                  <dl class="about-facts">
-                    <div class="fact-row">
-                      <dt data-i18n="about.f1Label">Học vấn</dt>
-                      <dd data-i18n="about.f1Val">Đại học Sài Gòn — CNTT (2022 – 2027)</dd>
-                    </div>
-                    <div class="fact-row">
-                      <dt data-i18n="about.f2Label">Định hướng</dt>
-                      <dd data-i18n="about.f2Val">Full Stack · Software Engineer</dd>
-                    </div>
-                    <div class="fact-row">
-                      <dt data-i18n="about.goalLabel">Mục tiêu</dt>
-                      <dd data-i18n="about.goalVal">Fresher Software Developer</dd>
-                    </div>
-                    <div class="fact-row">
-                      <dt data-i18n="about.f4Label">Khu vực</dt>
-                      <dd data-i18n="about.f4Val">TP. Hồ Chí Minh</dd>
-                    </div>
-                  </dl>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- =========================================================
-           02 — CONTACT (Open Channels + Glass Message Form)
-           ========================================================= -->
-      <section class="content-section contact-section" id="contact">
-        <div class="container">
-          <div class="section-header section-header-split reveal-on-scroll">
+          <dl class="profile glass">
             <div>
-              <span class="section-kicker">02 — <span data-i18n="nav.contact">Liên hệ</span></span>
-              <h2 class="section-title" data-i18n="contact.title">Cùng trao đổi nhé.</h2>
-              <p class="section-subtitle" data-i18n="contact.subtitle">
-                Tôi đang tìm vị trí Fresher Software Developer. Nếu bạn có cơ hội phù hợp hoặc muốn trao đổi, hãy để lại lời nhắn.
-              </p>
+              <dt><svg aria-hidden="true"><use href="#cap"/></svg><span data-en="Education">Học vấn</span></dt>
+              <dd data-en="Saigon University">Đại học Sài Gòn</dd>
+            </div>
+            <div>
+              <dt><svg aria-hidden="true"><use href="#code"/></svg><span data-en="Major">Chuyên ngành</span></dt>
+              <dd data-en="Information Technology">Công nghệ Thông tin</dd>
+            </div>
+            <div>
+              <dt><svg aria-hidden="true"><use href="#calendar"/></svg><span data-en="Years attended">Niên khóa</span></dt>
+              <dd>2022 – 2027</dd>
+            </div>
+            <div>
+              <dt><svg aria-hidden="true"><use href="#briefcase"/></svg><span data-en="Career focus">Định hướng</span></dt>
+              <dd>Full Stack Software Engineer</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="skills">
+        <div class="container split">
+          <div>
+            <h2 class="eyebrow"><span>02</span> <span data-en="Experience">Kinh nghiệm</span></h2>
+            <h3 data-en="How I approach a problem">Cách tôi giải một bài toán</h3>
+            <p data-en="During my eight-week internship at DIGINET, I was asked to speed up Excel report exports and was free to choose how to solve it.">Trong 8 tuần thực tập tại DIGINET, tôi được giao tối ưu tốc độ xuất báo cáo Excel và được tự chọn hướng giải quyết.</p>
+            <p><span data-en="Before writing any code, I found the root cause, compared approaches and chose to combine streaming with multiprocessing. For a 10,000-row report, processing time dropped from">Trước khi viết code, tôi tìm nguyên nhân gốc, so sánh các phương án rồi chọn Streaming kết hợp xử lý đa tiến trình. Với báo cáo 10.000 dòng, thời gian xử lý giảm từ</span> <strong data-en="8.24 seconds to 0.67 seconds">8,24 giây xuống 0,67 giây</strong>.</p>
+          </div>
+          <div class="expertise">
+            <details open>
+              <summary><svg aria-hidden="true"><use href="#database"/></svg><span data-en="Template-based Excel exports">Xuất Excel theo mẫu</span></summary>
+              <p data-en="I used ExcelJS to stream one row at a time, reducing memory use while preserving formulas, merged cells and formatting.">Tôi dùng ExcelJS để ghi từng dòng dữ liệu, giảm lượng RAM cần dùng mà vẫn giữ công thức, ô gộp và định dạng của mẫu.</p>
+            </details>
+            <details>
+              <summary><svg aria-hidden="true"><use href="#branch"/></svg><span data-en="Background processing">Xử lý tác vụ nền</span></summary>
+              <p data-en="I moved exports to separate Node.js processes on the server and used a Web Worker to keep the browser responsive.">Tôi tách tác vụ xuất báo cáo sang các tiến trình riêng trên máy chủ Node.js và dùng Web Worker để tránh làm treo giao diện trình duyệt.</p>
+            </details>
+            <details>
+              <summary><svg aria-hidden="true"><use href="#test"/></svg><span data-en="Testing and benchmarking">Kiểm thử và đo hiệu năng</span></summary>
+              <p data-en="I built a suite of 634 automated tests with Jest and compared the new and previous versions across 24 export scenarios.">Tôi xây dựng bộ 634 ca kiểm thử tự động bằng Jest và so sánh hiệu năng của hai phiên bản trên 24 kịch bản xuất báo cáo.</p>
+            </details>
+          </div>
+        </div>
+        <div class="container technologies">
+          <h2 data-en="Core technologies">Công nghệ chính</h2>
+          <ul>
+            <li><img src="assets/icons/java.svg" alt="" />Java</li>
+            <li><img src="assets/icons/spring.svg" alt="" />Spring Boot</li>
+            <li><img src="assets/icons/javascript.svg" alt="" />JavaScript</li>
+            <li><img src="assets/icons/postgresql.svg" alt="" />PostgreSQL</li>
+            <li><img src="assets/icons/mysql.svg" alt="" />MySQL</li>
+            <li><img src="assets/icons/python.svg" alt="" />Python</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="contact">
+        <div class="container split">
+          <div>
+            <h2 class="eyebrow"><span>03</span> <span data-en="Contact">Liên hệ</span></h2>
+            <h3 data-en="Let’s talk.">Cùng trao đổi nhé.</h3>
+            <p data-en="Have an opening or a project in mind? Email me or give me a call.">Nếu bạn có cơ hội việc làm phù hợp hoặc muốn trao đổi về một dự án, hãy gửi email hoặc gọi cho tôi.</p>
+            <div class="contact-line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+              <a href="mailto:huuluan11203@gmail.com" id="email">huuluan11203@gmail.com</a>
+              <button type="button" id="copy" class="glass" data-en="Copy" aria-live="polite">Sao chép</button>
+            </div>
+            <div class="contact-line">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a19 19 0 0 1-7-7l2-2Z"/></svg>
+              <a href="tel:+84878678691">+84 878 678 691</a>
+            </div>
+            <div class="contact-line">
+              <svg aria-hidden="true"><use href="#pin"/></svg>
+              <span data-en="Ho Chi Minh City, Vietnam">TP. Hồ Chí Minh, Việt Nam</span>
+            </div>
+            <div class="profiles">
+              <a href="https://github.com/huuluan11203" target="_blank" rel="noopener noreferrer" class="button glass"><svg class="social" aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+              <a href="https://www.linkedin.com/in/huulu" target="_blank" rel="noopener noreferrer" class="button glass"><svg class="social" aria-hidden="true"><use href="#linkedin"/></svg>LinkedIn</a>
             </div>
           </div>
-
-          <div class="contact-grid">
-            <div class="contact-channels reveal-on-scroll">
-              <div class="channel-item">
-                <span class="bento-kicker">EMAIL</span>
-                <div class="channel-row">
-                  <a href="mailto:huuluan11203@gmail.com" class="channel-link" id="emailText">huuluan11203@gmail.com</a>
-                  <button type="button" class="copy-btn" id="copyEmailBtn" data-i18n="contact.copy">Sao chép</button>
-                </div>
-              </div>
-
-              <div class="channel-item">
-                <span class="bento-kicker" data-i18n="contact.phoneLabel">ĐIỆN THOẠI</span>
-                <a href="tel:+84878678691" class="channel-link">(+84) 0878 678 691</a>
-              </div>
-
-              <div class="channel-item">
-                <span class="bento-kicker" data-i18n="contact.locLabel">KHU VỰC</span>
-                <span class="channel-static" data-i18n="contact.locVal">TP. Hồ Chí Minh, Việt Nam</span>
-              </div>
-
-              <div class="channel-item">
-                <span class="bento-kicker" data-i18n="contact.socialLabel">MẠNG XÃ HỘI</span>
-                <div class="channel-socials">
-                  <a href="https://github.com/huuluan11203" target="_blank" rel="noopener noreferrer" class="dark-action-pill social-pill">
-                    <svg class="icon icon-github" viewBox="0 0 496 512" width="0.9688em" height="1em" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
-                    <span>GitHub</span>
-                  </a>
-                  <a href="https://www.linkedin.com/in/huulu" target="_blank" rel="noopener noreferrer" class="dark-action-pill social-pill">
-                    <svg class="icon icon-linkedin" viewBox="0 0 448 512" width="0.875em" height="1em" aria-hidden="true" focusable="false"><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3zM135.4 416H69V202.2h66.5V416zm-33.2-243c-21.3 0-38.5-17.3-38.5-38.5S80.9 96 102.2 96c21.2 0 38.5 17.3 38.5 38.5 0 21.3-17.2 38.5-38.5 38.5zm282.1 243h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9V416z"/></svg>
-                    <span>LinkedIn</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <form class="contact-form reveal-on-scroll" id="contactForm" novalidate>
-              <div class="contact-form-glass" aria-hidden="true"></div>
-              <span class="bento-kicker" data-i18n="contact.formKicker">GỬI LỜI NHẮN</span>
-
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="senderName" data-i18n="contact.nameLabel">Họ và tên của bạn</label>
-                  <input type="text" id="senderName" name="name" required autocomplete="name"
-                    placeholder="Huu Lu" data-i18n-placeholder="contact.namePh" />
-                </div>
-
-                <div class="form-field">
-                  <label for="senderEmail" data-i18n="contact.emailLabel">Địa chỉ Email</label>
-                  <input type="email" id="senderEmail" name="email" required autocomplete="email"
-                    placeholder="HuuLu@congty.com" data-i18n-placeholder="contact.emailPh" />
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label for="senderMessage" data-i18n="contact.msgLabel">Nội dung</label>
-                <textarea id="senderMessage" name="message" rows="4" required
-                  placeholder="Vị trí, cơ hội hoặc điều bạn muốn trao đổi..." data-i18n-placeholder="contact.msgPh"></textarea>
-              </div>
-
-              <div class="form-footer">
-                <button type="submit" class="submit-pill" data-i18n="contact.sendBtn">Gửi lời nhắn</button>
-                <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
-              </div>
-            </form>
-          </div>
+          <form id="contact-form" action="mailto:huuluan11203@gmail.com" method="post" enctype="text/plain">
+            <div class="glass form-glass" aria-hidden="true"></div>
+            <label>
+              <span data-en="Your name">Họ và tên</span>
+              <input type="text" name="name" required autocomplete="name" maxlength="100" pattern=".*\S.*" />
+            </label>
+            <label>
+              <span>Email</span>
+              <input type="email" name="email" required autocomplete="email" pattern=".+@.+\..+" />
+            </label>
+            <label>
+              <span data-en="Message">Nội dung</span>
+              <textarea name="message" rows="4" required maxlength="1500"></textarea>
+            </label>
+            <button class="button glass" type="submit">
+              <span data-en="Open email app">Mở ứng dụng email</span>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p class="hint" role="status" data-en="Review and send your message in your email app.">Bạn sẽ xem lại và gửi thư trong ứng dụng email.</p>
+          </form>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <p class="footer-copy">
-          <span>© 2026 Bùi Hữu Luân.</span>
-          <span class="footer-muted" data-i18n="footer.note">Software Engineer · TP. Hồ Chí Minh</span>
-        </p>
-        <a href="#home" class="back-top-link" data-i18n="footer.top">Lên đầu trang ↑</a>
-      </div>
+    <footer class="container">
+      <span>© 2026 Bùi Hữu Luân</span>
+      <a href="#home"><span data-en="Back to top">Lên đầu trang</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V2m-8 8 8-8 8 8"/></svg></a>
     </footer>
-
-    <!-- Chữ kính cho tên ở hero. Độ trong suốt / độ sáng chỉnh bằng biến --name-* trong styles.css.
-         Thông số hình học tính theo px nên có 2 bản: màn lớn và màn nhỏ (≤ 720px). -->
     <svg class="name-glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <filter id="name-glass" x="-8%" y="-30%" width="116%" height="160%" color-interpolation-filters="sRGB">
         <!-- Bóng đổ mềm -->
@@ -449,9 +305,5 @@
       </filter>
     </svg>
 
-    <script src="main.js"></script>
-    <script src="dots.js"></script>
-    <script src="aurora.js"></script>
-    <script src="liquid-glass.js"></script>
   </body>
 </html>

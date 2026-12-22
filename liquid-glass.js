@@ -11,7 +11,7 @@
    Tối ưu cho mượt:
    - Map dựng + mã hóa PNG trong Web Worker → luồng chính không bị khựng
    - Cache theo kích thước: các thẻ cùng cỡ dùng chung một map
-   - Chỉ dựng khi phần tử gần màn hình; resize được gom (debounce)
+   - Giữ kính cho các nút đầu trang, các phần tử khác chỉ dựng khi gần màn hình
    - Ảnh được giải mã xong mới gắn vào filter → không chớp
    - Specular cố định (không theo chuột) → không có việc gì chạy mỗi khung hình
    Trình duyệt khác giữ kính blur() của CSS (chế độ dự phòng).
@@ -19,22 +19,7 @@
 (function () {
   "use strict";
 
-  const SELECTOR = [
-    ".nav-pill",
-    ".lang-pill",
-    ".burger-btn",
-    ".cta-btn",
-    ".mobile-sheet",
-    ".mobile-lang-btn",
-    ".mobile-signin-btn",
-    ".skill-block",
-    ".bento-card",
-    ".contact-form-glass",
-    ".submit-pill",
-    ".copy-btn",
-    ".dark-action-pill",
-    // .about-photo-wrap cố ý bỏ qua: ảnh che kín, chỉ lộ viền 3px → khúc xạ chỉ tốn GPU
-  ].join(",");
+  const SELECTOR = ".glass";
 
   // ---------------- Thông số (mặc định của bản mẫu) ----------------
   const PARAMS = {
@@ -407,7 +392,7 @@
     filter: null,
     key: null,
     token: 0,
-    near: false,
+    near: node.matches("#home .actions .button"),
     timer: 0,
   }));
   const byNode = new Map(glasses.map((g) => [g.node, g]));
@@ -428,7 +413,7 @@
     const key = w + "x" + h + "r" + r;
     if (key === g.key) return;
     const token = ++g.token;
-    const nested = !!(g.node.parentElement && g.node.parentElement.closest(".mobile-sheet, .bento-card"));
+    const nested = !!(g.node.parentElement && g.node.parentElement.closest(SELECTOR));
     const large = w * h > DISPERSION_MAX_AREA;
     requestMaps(w, h, r, nested || large, !nested).then((maps) => {
       if (token !== g.token) return;
@@ -497,6 +482,7 @@
 
   glasses.forEach((g) => {
     resizeObserver.observe(g.node);
-    nearObserver.observe(g.node);
+    // Giữ nguyên bộ lọc của ba nút đầu trang cả khi cuộn ra ngoài màn hình.
+    if (!g.near) nearObserver.observe(g.node);
   });
 })();
