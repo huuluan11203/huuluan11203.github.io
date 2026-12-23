@@ -191,6 +191,41 @@
     return;
   }
 
+  // Chỉ khúc xạ nền dưới các nút đầu trang trên máy cảm ứng thiếu SVG backdrop.
+  // Khi giảm chuyển động, giữ nền tĩnh và lớp phản sáng, không vẽ lại lúc cuộn.
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lenses = reduce ? [] : Array.from(document.querySelectorAll(
+    ".settings button.is-glass-mobile, #home .actions a.is-glass-mobile"
+  ));
+  const fixedCount = lenses.filter((node) => node.closest(".site-header")).length;
+  const glassShader = lenses.length ? `
+    uniform vec4 uLenses[${lenses.length}]; // tâm, nửa chiều rộng và bán kính (px CSS)
+    uniform vec3 uBands; // đáy hàng cố định, đỉnh và đáy hàng cuộn
+    uniform vec2 uViewport;
+    uniform float uScroll;
+
+    vec2 throughGlass(vec2 uv) {
+      vec2 p = uv * uViewport;
+      float docY = p.y + uScroll;
+      if (p.y > uBands.x && (docY < uBands.y || docY > uBands.z)) return uv;
+
+      for (int i = 0; i < ${lenses.length}; i++) {
+        vec4 lens = uLenses[i];
+        vec2 d = vec2(p.x, i < ${fixedCount} ? p.y : docY) - lens.xy;
+        float r = lens.w;
+        if (abs(d.y) >= r || abs(d.x) >= lens.z) continue;
+        d.x -= clamp(d.x, r - lens.z, lens.z - r);
+        float len = length(d);
+        float edge = 1.0 - len / r;
+        // Chừa một pixel của canvas để nội suy khi phóng nền không tràn khỏi nút.
+        float inset = (uViewport.y / uRes.y) / r;
+        float bend = smoothstep(inset, inset + 0.15, edge) * (1.0 - smoothstep(0.05, 0.95, edge));
+        return uv - d * (1.2 * r * bend / max(len, 0.01)) / uViewport;
+      }
+      return uv;
+    }
+  ` : "";
+
   const vert = `
     attribute vec2 p;
     void main() { gl_Position = vec4(p, 0.0, 1.0); }
@@ -229,6 +264,7 @@
     uniform vec3 uBlue;
     uniform vec3 uTeal;
     uniform vec3 uDeep;
+    ${glassShader}
 
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
@@ -322,8 +358,10 @@
 
     void main() {
       vec2 uv = gl_FragCoord.xy / uRes;
+      uv.y = 1.0 - uv.y;
+      ${glassShader ? "uv = throughGlass(uv);" : ""}
       float x = uv.x;
-      float y = 1.0 - uv.y;
+      float y = uv.y;
       float aspect = uRes.x / uRes.y;
       float t = uTime;
 
@@ -421,6 +459,46 @@
   let resolution = CFG.resolution; // có thể tự giảm trên máy yếu (xem loop)
   let winH = window.innerHeight || 1;
   let scrollYCached = window.scrollY || 0;
+  if (lenses.length) {
+    const bounds = new Float32Array(lenses.length * 4);
+    const rects = gl.getUniformLocation(prog, "uLenses[0]");
+    const viewport = gl.getUniformLocation(prog, "uViewport");
+    const bands = gl.getUniformLocation(prog, "uBands");
+    U.uScroll = gl.getUniformLocation(prog, "uScroll");
+    gl.uniform1f(U.uScroll, scrollYCached);
+
+    // Vị trí nút ở phần giới thiệu tính theo trang, chỉ cần gửi độ cuộn khi di chuyển.
+    function measureLenses() {
+      const area = canvas.getBoundingClientRect();
+      let fixedBottom = 0, top = Infinity, bottom = 0;
+      lenses.forEach((node, i) => {
+        const rect = node.getBoundingClientRect();
+        const y = rect.top + (i < fixedCount ? 0 : window.scrollY);
+        const radius = rect.height / 2;
+        bounds[i * 4] = rect.left + rect.width / 2;
+        bounds[i * 4 + 1] = y + radius;
+        bounds[i * 4 + 2] = rect.width / 2;
+        bounds[i * 4 + 3] = radius;
+        if (i < fixedCount) fixedBottom = Math.max(fixedBottom, rect.bottom);
+        else {
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y + rect.height);
+        }
+      });
+      gl.uniform4fv(rects, bounds);
+      gl.uniform3f(bands, fixedBottom, top, bottom);
+      gl.uniform2f(viewport, area.width, area.height);
+    }
+
+    const observer = new ResizeObserver(measureLenses);
+    lenses.forEach((node) => {
+      node.classList.add("is-aurora-lens");
+      observer.observe(node);
+    });
+    observer.observe(canvas);
+    document.querySelectorAll(".header-inner, .hero, .intro").forEach((node) => observer.observe(node));
+  }
+
   function resize() {
     const s = resolution;
     winH = window.innerHeight || 1;
@@ -431,6 +509,7 @@
   }
   window.addEventListener("scroll", () => {
     scrollYCached = window.scrollY || 0;
+    if (U.uScroll) gl.uniform1f(U.uScroll, scrollYCached);
   }, { passive: true });
 
   /* ---------- smooth random signals that drive the big shape ---------- */
@@ -456,7 +535,6 @@
     return k * k * (3 - 2 * k);
   };
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const start = performance.now();
   const baseSeed = Math.random() * 100;
   let scrollK = 1;

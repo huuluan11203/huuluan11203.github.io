@@ -189,9 +189,10 @@ nav [aria-current]::after {
   padding-block: clamp(44px, 6svh, 90px) clamp(56px, 9svh, 132px);
 }
 .portrait {
+  --portrait-size: clamp(120px, 18svh, 180px);
   display: block;
-  width: clamp(120px, 18svh, 180px);
-  aspect-ratio: 1;
+  width: var(--portrait-size);
+  height: var(--portrait-size);
   margin-inline: auto;
   border-radius: 50%;
   padding: 4px;

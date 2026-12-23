@@ -94,6 +94,15 @@
   display: none;
 }
 
+/* Khúc xạ nằm trong nền cực quang. Giữ viền mảnh và lớp phản sáng trên kính. */
+.glass.is-glass-mobile {
+  --glass-fringe: none;
+  --glass-edge-width: 0.7px;
+}
+.is-aurora-lens {
+  --lg-filter: blur(2px) saturate(180%);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: var(--panel); }
 }

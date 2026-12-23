@@ -14,7 +14,7 @@
    - Giữ kính cho các nút đầu trang, các phần tử khác chỉ dựng khi gần màn hình
    - Ảnh được giải mã xong mới gắn vào filter → không chớp
    - Specular cố định (không theo chuột) → không có việc gì chạy mỗi khung hình
-   Trình duyệt khác giữ kính blur() của CSS (chế độ dự phòng).
+   Máy cảm ứng thiếu SVG backdrop: dùng lại map phản sáng, aurora.js khúc xạ nền.
    ========================================================= */
 (function () {
   "use strict";
@@ -47,8 +47,15 @@
     return !!(brands && brands.some((b) => /Chromium/i.test(b.brand))); // Safari, Firefox, Chrome iOS → false
   }
 
+  const useSvg = supportsSvgBackdrop();
   const elements = Array.from(document.querySelectorAll(SELECTOR));
-  if (!elements.length || !supportsSvgBackdrop()) return;
+  if (!elements.length) return;
+  if (!useSvg) {
+    if (!window.CSS || !matchMedia("(pointer: coarse)").matches ||
+        !CSS.supports("(backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))")) return;
+    // Đánh dấu trước khi aurora.js biên dịch shader. Không chờ Worker trả map.
+    elements.forEach((node) => node.classList.add("is-glass-mobile"));
+  }
   // Cố ý KHÔNG tôn trọng prefers-reduced-transparency: Windows tắt "Transparency effects"
   // hoặc bật Energy/Battery Saver sẽ báo "reduce" → trước đây tắt hẳn kính. Giữ kính luôn bật.
 
@@ -240,6 +247,11 @@
     "  const { key, w, h, r, params, prism, needDisp } = e.data;\n" +
     "  try {\n" +
     "    const m = buildMaps(w, h, r, params, prism, needDisp);\n" +
+    // WebKit thiếu bộ mã hóa trong Worker: chỉ chuyển pixel về, không tính lại map.
+    "    if (!needDisp && (typeof OffscreenCanvas === 'undefined' || typeof FileReaderSync === 'undefined')) {\n" +
+    "      self.postMessage({ key, maps: m }, [m.spec.buffer]);\n" +
+    "      return;\n" +
+    "    }\n" +
     "    const encode = async (data, cw, ch) => {\n" +
     "      const canvas = new OffscreenCanvas(cw, ch);\n" +
     "      canvas.getContext('2d').putImageData(new ImageData(data, cw, ch), 0, 0);\n" +
@@ -256,13 +268,13 @@
   let worker = null;
   let mainBuild = null;
 
-  function buildOnMainThread(key) {
+  function buildOnMainThread(key, maps) {
     const job = jobs.get(key);
     if (!job) return;
     const run = () => {
       jobs.delete(key);
       mainBuild = mainBuild || mapKernel();
-      const m = mainBuild(job.w, job.h, job.r, PARAMS, job.prism, job.needDisp);
+      const m = maps || mainBuild(job.w, job.h, job.r, PARAMS, job.prism, job.needDisp);
       const canvas = document.createElement("canvas");
       const encode = (data, cw, ch) => {
         canvas.width = cw;
@@ -280,7 +292,7 @@
   function useMainThread() {
     if (worker) worker.terminate();
     worker = null;
-    Array.from(jobs.keys()).forEach(buildOnMainThread);
+    Array.from(jobs.keys()).forEach((key) => buildOnMainThread(key));
   }
 
   try {
@@ -288,8 +300,8 @@
     worker = new Worker(url);
     worker.onmessage = (event) => {
       const data = event.data;
-      if (data.error) {
-        buildOnMainThread(data.key);
+      if (data.maps || data.error) {
+        buildOnMainThread(data.key, data.maps);
         return;
       }
       const job = jobs.get(data.key);
@@ -330,13 +342,8 @@
 
   // ---------- E. Dựng SVG filter ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const defs = document.createElementNS(SVG_NS, "svg");
-  defs.setAttribute("width", "0");
-  defs.setAttribute("height", "0");
-  defs.setAttribute("aria-hidden", "true");
-  defs.setAttribute("focusable", "false");
-  defs.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
-  document.body.appendChild(defs);
+  const defs = useSvg ? el("svg", { width: 0, height: 0, "aria-hidden": "true", focusable: "false" }, document.body) : null;
+  if (defs) defs.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
 
   function el(tag, attrs, parent) {
     const node = document.createElementNS(SVG_NS, tag);
@@ -415,11 +422,12 @@
     const token = ++g.token;
     const nested = !!(g.node.parentElement && g.node.parentElement.closest(SELECTOR));
     const large = w * h > DISPERSION_MAX_AREA;
-    requestMaps(w, h, r, nested || large, !nested).then((maps) => {
+    requestMaps(w, h, r, !useSvg || nested || large, useSvg && !nested).then((maps) => {
       if (token !== g.token) return;
       g.key = key;
       g.nested = nested;
       g.node.style.setProperty("--lg-spec", 'url("' + maps.specURL + '")');
+      if (!useSvg) return;
       if (nested) {
         if (g.filter) {
           g.filter.remove();
