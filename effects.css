@@ -94,15 +94,6 @@
   display: none;
 }
 
-/* Khúc xạ nằm trong nền cực quang. Giữ viền mảnh và lớp phản sáng trên kính. */
-.glass.is-glass-mobile {
-  --glass-fringe: none;
-  --glass-edge-width: 0.7px;
-}
-.is-aurora-lens {
-  --lg-filter: blur(2px) saturate(180%);
-}
-
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: var(--panel); }
 }
@@ -112,16 +103,21 @@
   transition: box-shadow .3s, filter .3s;
 }
 
-:is(a, button).glass:is(:hover, :focus-visible) {
-  --glass-bg: rgba(255, 255, 255, 0.14);   /* glass buttons get brighter */
-  transform: none;                          /* glow only — no lift / scale */
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.25),
-    0 0 0 1px rgba(var(--btn-glow-rgb), calc(0.26 * var(--btn-glow))),
-    0 0 18px rgba(var(--btn-glow-rgb), calc(0.42 * var(--btn-glow))),
-    0 0 44px rgba(var(--btn-glow-rgb), calc(0.18 * var(--btn-glow)));
-  animation: btnGlowPulse var(--btn-glow-speed) ease-in-out infinite alternate;
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button).glass:is(:hover, :focus-visible) {
+    --glass-bg: rgba(255, 255, 255, 0.14);
+    filter: brightness(1.08);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.25),
+      0 0 0 1px rgba(var(--btn-glow-rgb), calc(0.26 * var(--btn-glow))),
+      0 0 18px rgba(var(--btn-glow-rgb), calc(0.42 * var(--btn-glow))),
+      0 0 44px rgba(var(--btn-glow-rgb), calc(0.18 * var(--btn-glow)));
+    animation: btnGlowPulse var(--btn-glow-speed) ease-in-out infinite alternate;
+  }
+}
+
+@media (pointer: coarse) {
+  :is(a, button).glass:active { --glass-bg: rgba(255, 255, 255, 0.14); }
 }
 
 /* gentle twinkle: the halo breathes brighter / softer */

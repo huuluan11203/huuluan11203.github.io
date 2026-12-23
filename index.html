@@ -5,11 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bùi Hữu Luân — Full Stack Software Engineer</title>
     <meta name="description" content="Portfolio của Bùi Hữu Luân, lập trình viên full stack tại TP. Hồ Chí Minh. Phát triển ứng dụng web với Java và Spring Boot." />
+    <link rel="canonical" href="https://huuluan.cv/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:url" content="https://huuluan.cv/" />
+    <meta property="og:title" content="Bùi Hữu Luân — Full Stack Software Engineer" />
+    <meta property="og:description" content="Lập trình viên full stack tại TP. Hồ Chí Minh. Kinh nghiệm phát triển ứng dụng web với Java và Spring Boot." />
+    <meta property="og:image" content="https://huuluan.cv/assets/og-portfolio.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bùi Hữu Luân, Full Stack Software Engineer tại TP. Hồ Chí Minh" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="assets/icons/code.svg" type="image/svg+xml" />
-    <link rel="preload" href="assets/fonts/momo-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="assets/fonts/momo-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="assets/fonts/be-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="assets/fonts/be-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/momo-name-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/momo-name-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/be-latin-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/be-vietnamese-700.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       try {
         if (localStorage.getItem("bhl_portfolio_theme") === "light") {
@@ -20,9 +32,9 @@
     <link rel="stylesheet" href="effects.css" />
     <link rel="stylesheet" href="styles.css" />
     <script src="main.js" defer></script>
-    <script src="dots.js" defer></script>
-    <script src="liquid-glass.js" defer></script>
-    <script src="aurora.js" defer></script>
+    <script src="dots.js" defer fetchpriority="low"></script>
+    <script src="aurora.js" defer fetchpriority="low"></script>
+    <script src="liquid-glass.js" defer fetchpriority="low"></script>
   </head>
   <body>
     <canvas id="auroraBg" class="aurora-bg" aria-hidden="true"></canvas>
@@ -76,7 +88,8 @@
         <div class="container hero">
           <div class="intro">
             <picture class="portrait">
-              <source srcset="assets/bui-huu-luan.webp" type="image/webp" />
+              <source type="image/webp" sizes="180px"
+                srcset="assets/bui-huu-luan-360.webp 360w, assets/bui-huu-luan-540.webp 540w, assets/bui-huu-luan.webp 768w" />
               <img src="assets/bui-huu-luan.jpg" alt="" width="768" height="1024" fetchpriority="high" />
             </picture>
             <h1>Bùi Hữu Luân</h1>
@@ -161,12 +174,12 @@
         <div class="container technologies">
           <h2 data-en="Core technologies">Công nghệ chính</h2>
           <ul>
-            <li><img src="assets/icons/java.svg" alt="" />Java</li>
-            <li><img src="assets/icons/spring.svg" alt="" />Spring Boot</li>
-            <li><img src="assets/icons/javascript.svg" alt="" />JavaScript</li>
-            <li><img src="assets/icons/postgresql.svg" alt="" />PostgreSQL</li>
-            <li><img src="assets/icons/mysql.svg" alt="" />MySQL</li>
-            <li><img src="assets/icons/python.svg" alt="" />Python</li>
+            <li><img src="assets/icons/java.svg" alt="" loading="lazy" />Java</li>
+            <li><img src="assets/icons/spring.svg" alt="" loading="lazy" />Spring Boot</li>
+            <li><img src="assets/icons/javascript.svg" alt="" loading="lazy" />JavaScript</li>
+            <li><img src="assets/icons/postgresql.svg" alt="" loading="lazy" />PostgreSQL</li>
+            <li><img src="assets/icons/mysql.svg" alt="" loading="lazy" />MySQL</li>
+            <li><img src="assets/icons/python.svg" alt="" loading="lazy" />Python</li>
           </ul>
         </div>
       </section>
