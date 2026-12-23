@@ -3,12 +3,15 @@
 const root = document.documentElement;
 const languageButton = document.querySelector("#language");
 const themeButton = document.querySelector("#theme");
-const translations = document.querySelectorAll("[data-en]");
+const translations = document.querySelectorAll("[data-vi]");
 const form = document.querySelector("#contact-form");
 const message = form.elements.message;
 const hint = form.querySelector(".hint");
 const email = document.querySelector("#email");
 const copyButton = document.querySelector("#copy");
+const visits = document.querySelector("#visits");
+const visitCount = document.querySelector("#visit-count");
+let totalVisits;
 
 function savePreference(key, value) {
   try {
@@ -31,19 +34,20 @@ function updateThemeLabel() {
 function setLanguage(lang) {
   root.lang = lang;
   translations.forEach((node) => {
-    node.textContent = node.dataset[lang];
+    if (node.textContent !== node.dataset[lang]) node.textContent = node.dataset[lang];
   });
   languageButton.ariaLabel = "VI / EN – " + localize("Switch to English", "Chuyển sang tiếng Việt");
   updateThemeLabel();
   validateMessage();
+  showVisits();
 }
 
 translations.forEach((node) => {
-  node.dataset.vi = node.textContent;
+  node.dataset.en = node.textContent;
 });
-let initialLang = "vi";
+let initialLang = "en";
 try {
-  if (localStorage.getItem("bhl_portfolio_lang") === "en") initialLang = "en";
+  if (localStorage.getItem("bhl_portfolio_lang") === "vi") initialLang = "vi";
 } catch {}
 setLanguage(initialLang);
 
@@ -58,6 +62,55 @@ themeButton.addEventListener("click", () => {
   savePreference("bhl_portfolio_theme", root.dataset.theme);
   window.dispatchEvent(new CustomEvent("themechange", { detail: { theme: root.dataset.theme } }));
 });
+
+function showVisits() {
+  if (totalVisits === undefined) return;
+  visitCount.textContent = totalVisits.toLocaleString(root.lang);
+  visits.hidden = false;
+}
+
+async function loadVisits() {
+  if (location.hostname !== "huuluan.cv" || !visits.dataset.endpoint) return;
+  const key = "bhl_portfolio_visited";
+  let method = "GET";
+  try {
+    // Reserve the visit before sending so a quick reload cannot send a second POST.
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      method = "POST";
+    }
+  } catch {
+    // Read only when the browser blocks tab storage.
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(visits.dataset.endpoint, {
+      method,
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      keepalive: method === "POST",
+      signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const { total } = await response.json();
+    if (!Number.isSafeInteger(total) || total < 0) return;
+    totalVisits = total;
+    showVisits();
+  } catch {
+    // Keep the footer usable if the counter is offline.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+if (document.prerendering) {
+  document.addEventListener("prerenderingchange", loadVisits, { once: true });
+} else {
+  loadVisits();
+}
 
 // One navigation list serves both layouts.
 const menu = document.querySelector("nav");

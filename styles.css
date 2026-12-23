@@ -428,6 +428,11 @@ footer {
   font-size: .9rem;
   flex-wrap: wrap;
 }
+#visits:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }
+#visit-count { font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (max-width: 600px) {
+  #visits { order: 1; flex-basis: 100%; }
+}
 
 @media (min-width: 1000px) and (max-height: 820px) {
   :root { --header: 74px; }
