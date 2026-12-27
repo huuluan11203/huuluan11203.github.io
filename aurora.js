@@ -4,14 +4,14 @@
 
   // ---------------- Tuỳ chỉnh ----------------
   const CFG = {
-    level: 0.55, // độ cao trung bình của dải (0 = trên, 1 = dưới màn hình)
+    level: 0.5, // độ cao trung bình của dải (0 = trên, 1 = dưới màn hình)
+    roam: 0.75, // dải đi lên xuống bao xa quanh độ cao đó (0 = đứng yên, 1 = hết chiều cao màn hình)
     depthMin: 0.04, // chỗ trũng nông nhất (gần như dải phẳng)
     depthMax: 0.5, // chỗ trũng sâu nhất (chữ V sâu, hai cánh lên tới góc trên)
     tiltMax: 0.32, // độ nghiêng tối đa (dải chạy chéo)
     shapeTime: 8, // số giây trung bình để hình dạng lớn đổi hẳn (nhỏ = đổi nhanh)
     ripple: 0.2, // độ gợn của mép (chi tiết nhỏ trôi trái → phải)
     flow: 0.08, // tốc độ chi tiết nhỏ trôi sang phải
-    thickness: 0.3, // độ dày trung bình của tấm sáng
     morph: 1, // tốc độ biến hình / gấp nếp
     smoke: 0.5, // độ cuộn xoáy như khói (0 = tắt, 0.2 = cuộn rất mạnh)
     smokeDensity: 0.6, // mật độ khói không đều: chỗ đặc chỗ loãng (0 = đều)
@@ -22,19 +22,20 @@
     fadeIn: 1.8, // thời gian hiện lại (giây)
     speed: 0.5, // tốc độ chung (2 = nhanh gấp đôi)
     intensity: 1, // độ sáng tổng
-    scrollDim: 0.8, // giảm sáng khi cuộn khỏi hero (0 = không giảm)
+    pointerPull: 1, // cực quang uốn theo con trỏ / ngón tay (0 = tắt mọi hiệu ứng con trỏ)
+    pointerWake: 1, // vệt gợn để lại khi rê nhanh (0 = tắt)
+    pointerGlow: 0.35, // độ rực quanh con trỏ (0 = tắt)
+    pointerIdle: 4, // đứng yên bao nhiêu giây thì hiệu ứng tan dần
     resolution: 0.5, // tỉ lệ độ phân giải vẽ (cực quang mềm nên 0.5 giữ nguyên độ mượt hình mà giảm ~61% GPU)
     paletteInterval: 6, // mỗi bao nhiêu giây thì đổi sang bộ màu kế tiếp (0 = cố định bộ đầu)
     paletteFade: 4, // thời gian chuyển màu mượt giữa hai bộ (giây)
-    lightStrength: 0.55, // chế độ sáng: độ đậm của cực quang trên nền trắng (0 → 1)
-    lightColor: 1, // chế độ sáng: 0 = mực đơn sắc, 1 = nhiều màu pastel, 0.5 = màu trầm pha mực
-    themeEase: 0.08, // tốc độ chuyển sáng ↔ tối (lớn = nhanh)
+    themeEase: 0.08, // tốc độ chuyển sáng ↔ tối khi không có quầng sáng loang (lớn = nhanh)
     // --- hiệu năng ---
     adaptive: true, // máy yếu (rớt dưới ~50fps liên tục 2 giây) → tự giảm độ phân giải vẽ
     minResolution: 0.35, // độ phân giải thấp nhất khi tự giảm
   };
 
-  // Các bộ màu mát lạnh, dịu mắt (sắp theo vòng sắc độ lạnh liền mạch; mỗi bộ kèm màu mực hợp tông)
+  // Các bộ màu mát lạnh, dịu mắt, dùng chung cho cả hai chế độ (sắp theo vòng sắc độ lạnh liền mạch)
   const PALETTES = [
     {
       name: "Nordic Mist",
@@ -43,8 +44,6 @@
       blue: [0.30, 0.56, 0.82],
       teal: [0.38, 0.84, 0.76],
       deep: [0.22, 0.36, 0.62],
-      ink: [0.16, 0.24, 0.36],
-      inkK: 0.48,
     },
     {
       name: "Glacier Mint",
@@ -53,8 +52,6 @@
       blue: [0.28, 0.66, 0.80],
       teal: [0.56, 0.94, 0.84],
       deep: [0.18, 0.42, 0.58],
-      ink: [0.14, 0.27, 0.32],
-      inkK: 0.46,
     },
     {
       name: "Moonlit Sage",
@@ -63,8 +60,6 @@
       blue: [0.28, 0.60, 0.66],
       teal: [0.62, 0.88, 0.74],
       deep: [0.18, 0.36, 0.44],
-      ink: [0.15, 0.28, 0.26],
-      inkK: 0.46,
     },
     {
       name: "Fjord Emerald",
@@ -73,8 +68,6 @@
       blue: [0.20, 0.56, 0.68],
       teal: [0.48, 0.92, 0.78],
       deep: [0.14, 0.34, 0.48],
-      ink: [0.12, 0.26, 0.28],
-      inkK: 0.47,
     },
     {
       name: "Botanical Watercolor",
@@ -83,8 +76,6 @@
       blue: [0.42, 0.66, 0.78],
       teal: [0.58, 0.84, 0.70],
       deep: [0.36, 0.54, 0.66],
-      ink: [0.16, 0.27, 0.25],
-      inkK: 0.45,
     },
     {
       name: "Misty Pine",
@@ -93,8 +84,6 @@
       blue: [0.32, 0.48, 0.52],
       teal: [0.54, 0.74, 0.72],
       deep: [0.20, 0.30, 0.34],
-      ink: [0.15, 0.23, 0.24],
-      inkK: 0.45,
     },
     {
       name: "Arctic Lagoon",
@@ -103,8 +92,6 @@
       blue: [0.22, 0.54, 0.80],
       teal: [0.42, 0.88, 0.86],
       deep: [0.16, 0.34, 0.58],
-      ink: [0.13, 0.25, 0.35],
-      inkK: 0.47,
     },
     {
       name: "Cobalt Frost",
@@ -113,8 +100,6 @@
       blue: [0.24, 0.46, 0.78],
       teal: [0.36, 0.80, 0.90],
       deep: [0.16, 0.28, 0.54],
-      ink: [0.13, 0.22, 0.36],
-      inkK: 0.47,
     },
     {
       name: "Ocean Velvet",
@@ -123,8 +108,6 @@
       blue: [0.26, 0.42, 0.74],
       teal: [0.34, 0.76, 0.84],
       deep: [0.22, 0.24, 0.56],
-      ink: [0.13, 0.21, 0.36],
-      inkK: 0.48,
     },
     {
       name: "Frosted Periwinkle",
@@ -133,8 +116,6 @@
       blue: [0.36, 0.50, 0.84],
       teal: [0.54, 0.82, 0.92],
       deep: [0.24, 0.32, 0.62],
-      ink: [0.18, 0.23, 0.38],
-      inkK: 0.46,
     },
     {
       name: "Polar Indigo",
@@ -143,8 +124,6 @@
       blue: [0.30, 0.42, 0.78],
       teal: [0.42, 0.80, 0.88],
       deep: [0.20, 0.24, 0.54],
-      ink: [0.16, 0.20, 0.36],
-      inkK: 0.47,
     },
     {
       name: "Smoky Slate",
@@ -153,8 +132,6 @@
       blue: [0.40, 0.44, 0.52],
       teal: [0.66, 0.72, 0.78],
       deep: [0.24, 0.27, 0.34],
-      ink: [0.18, 0.20, 0.24],
-      inkK: 0.45,
     },
     {
       name: "Ash & Ice",
@@ -163,8 +140,6 @@
       blue: [0.38, 0.48, 0.58],
       teal: [0.58, 0.76, 0.80],
       deep: [0.22, 0.29, 0.38],
-      ink: [0.16, 0.21, 0.27],
-      inkK: 0.45,
     },
     {
       name: "Silver Silk",
@@ -173,10 +148,20 @@
       blue: [0.44, 0.52, 0.64],
       teal: [0.72, 0.80, 0.90],
       deep: [0.26, 0.31, 0.42],
-      ink: [0.20, 0.22, 0.27],
-      inkK: 0.44,
     },
   ];
+
+  // Dáng cực quang của từng phần trang; chuyển mượt khi cuộn qua ranh giới hai phần.
+  //   light = độ sáng, thick = độ dày, level = cộng thêm vào độ cao,
+  //   side = dồn sáng quanh vị trí ngang sideX (0 = trải đều), strand = tách thành sợi mảnh,
+  //   glow = độ rực quanh con trỏ (thấp ở phần nhiều chữ),
+  //   narrow = giá trị thay thế trên màn hẹp: chỉ có một cột nên bớt dồn sáng sang bên
+  const LOOKS = {
+    home:    { light: 1,    thick: 0.3,  level: 0,     side: 0,    sideX: 0.75, strand: 0, glow: 1 },
+    about:   { light: 0.34, thick: 0.13, level: -0.04, side: 0.85, sideX: 0.92, strand: 0, glow: 0.2, narrow: { light: 0.22, side: 0.5 } },
+    skills:  { light: 0.17, thick: 0.42, level: -0.06, side: 0,    sideX: 0.75, strand: 1, glow: 0.2 },
+    contact: { light: 0.2,  thick: 0.32, level: -0.06, side: 0.9,  sideX: 0.75, strand: 0, glow: 0.1, narrow: { light: 0.18, side: 0 } }, // sideX = giữa khung liên hệ, tự đo
+  };
   // -------------------------------------------
 
   const gl = canvas.getContext("webgl", {
@@ -215,20 +200,40 @@
     uniform float uMorph;
     uniform float uDetail;   // 0 = plain violet band, 1 = full folds & colours
     uniform float uSeed;
-    uniform float uIntensity;
+    uniform float uIntensity; // độ sáng gốc
     uniform float uSmoke;
     uniform float uSmokeDensity;
     uniform float uSmokeSpeed;
     uniform float uLight;    // 0 = chế độ tối (cực quang màu), 1 = chế độ sáng
+    uniform vec4 uWave;      // đang đổi sáng/tối: tâm, bán kính và bề rộng mép quầng sáng (px của canvas, gốc ở góc trên trái); bề rộng 0 = không đổi
     uniform vec3 uPaper;     // màu nền chế độ sáng (= biến CSS --paper)
-    uniform vec3 uInk;       // màu cực quang ở chế độ sáng
-    uniform float uInkK;     // độ đậm cực quang ở chế độ sáng
-    uniform float uLightColor; // 0 = mực đơn sắc, 1 = nhiều màu pastel trên nền sáng
+    uniform vec4 uGlass[12];    // đang đổi sáng/tối: các tấm kính trên màn hình, tâm xy + nửa bề rộng, nửa bề cao zw (px của canvas)
+    uniform float uGlassCorner[12]; // góc bo; số âm = hết danh sách
+    uniform vec3 uPointer;   // con trỏ: x, y (0 = trên), độ mạnh 0..1
+    uniform float uBend;     // dải uốn lên / xuống về phía con trỏ
+    uniform vec4 uTrail[6];  // vệt rê: vị trí xy (đơn vị chiều cao) + vận tốc zw
+    uniform float uGlow;
+    uniform float uReveal;   // mở màn: mép sáng đang chạy tới đâu (1 = mép phải)
+    uniform vec2 uSide;      // vị trí ngang + mức dồn sáng
+    uniform float uStrand;   // 0 = tấm sáng, 1 = sợi mảnh
     uniform vec3 uPink;
     uniform vec3 uViolet;
     uniform vec3 uBlue;
     uniform vec3 uTeal;
     uniform vec3 uDeep;
+
+    // Nền sáng nhìn qua kính: đúng phép tính --turn trong effects.css, vẽ sẵn ở đây lúc đang đổi sáng/tối.
+    vec3 behindGlass(vec3 v) { return clamp(mix(vec3(dot(v, vec3(0.213, 0.715, 0.072))), v, 0.65), 0.0, 1.0); }
+    vec3 daylight(vec3 v, vec2 px) {
+      if (uWave.w <= 0.0) return v;
+      for (int i = 0; i < 12; i++) {
+        if (uGlassCorner[i] < 0.0) break;
+        vec2 d = abs(px - uGlass[i].xy) - uGlass[i].zw + uGlassCorner[i];
+        float gap = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - uGlassCorner[i]; // < 0 là bên trong tấm kính
+        if (gap < 0.5) return mix(v, behindGlass(v), clamp(0.5 - gap, 0.0, 1.0));
+      }
+      return v;
+    }
 
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
@@ -255,6 +260,7 @@
       // while a new aurora is still forming it is a plain violet band
       return mix(mix(uViolet, uDeep, h), c, detail);
     }
+
 
     // One sheet of light. y: 0 = top, 1 = bottom.
     vec3 sheet(float x, float y, float aspect, float t, float s,
@@ -300,6 +306,14 @@
       float crease = fbm(vec2(x * 1.7 - t * uFlow * 2.0, d * 3.2) + q * 1.6 + s * 0.3);
       body *= mix(1.0, mix(0.62, 1.05, smoothstep(0.3, 0.62, crease)), det);
 
+      // sợi mảnh chạy dọc theo dải
+      if (uStrand > 0.001) {
+        float sd = d + (q.y - 0.5) * 0.12;
+        float line = pow(0.5 + 0.5 * cos(sd * 170.0), 5.0);
+        float vary = 0.35 + 0.65 * (0.5 + 0.5 * cos(sd * 47.0 + x * 5.0 + s));
+        body *= mix(1.0, line * vary * 1.9, uStrand);
+      }
+
       // brighter toward the upper part
       body *= 0.75 + 0.45 * exp(-max(d, 0.0) / (th * 0.6));
 
@@ -326,6 +340,36 @@
       float y = 1.0 - uv.y;
       float aspect = uRes.x / uRes.y;
       float t = uTime;
+      vec2 screen = vec2(x, y);
+
+      // điểm này đang là đêm (0) hay ngày (1); lúc đổi sáng/tối thì tính theo quầng sáng quanh nút
+      float day = uLight;
+      if (uWave.w > 0.0) {
+        day = smoothstep(0.0, 1.0, (uWave.z - distance(screen * uRes, uWave.xy)) / uWave.w);
+      }
+
+      // --- con trỏ: uốn dải về phía chuột, hút nhẹ quanh con trỏ, kéo lê theo vệt rê
+      vec2 pt = vec2(x * aspect, y);
+      vec2 toPt = pt - vec2(uPointer.x * aspect, uPointer.y);
+      float near = 0.0;
+      vec2 push = vec2(0.0);
+      float wake = 0.0;
+      if (uPointer.z > 0.004) {                              // chuột nghỉ thì bỏ qua cả khối này
+        near = exp(-dot(toPt, toPt) / 0.05) * uPointer.z;
+        for (int i = 0; i < 6; i++) {
+          vec2 dp = pt - uTrail[i].xy;
+          float g = exp(-dot(dp, dp) / 0.022);
+          push += uTrail[i].zw * g;
+          wake += length(uTrail[i].zw) * g;
+        }
+        push *= 0.16 / (0.16 + length(push));
+        wake = wake / (0.25 + wake);
+        pt += toPt * near * 0.35 - push;
+        pt.y -= uBend * exp(-toPt.x * toPt.x / 0.16);
+        pt.y += sin(length(toPt) * 34.0 - t * 9.0) * wake * 0.014;
+      }
+      x = pt.x / aspect;
+      y = pt.y;
 
       // --- SMOKE FIELD: two-level domain warp (noise fed into noise) that
       //     slowly rises and drifts right. Everything is displaced through it,
@@ -350,9 +394,17 @@
       vec3 front = sheet(xw, yw, aspect, t, uSeed,
                          uTop, uDepth, uDip, uTilt, uThick, 1.0);
       vec3 c = (back * 0.14 + front) * uIntensity;
+      float sx = (screen.x - uSide.x) / 0.3;
+      c *= mix(1.0, 0.05 + 0.95 * exp(-sx * sx), uSide.y);
+      float glow = (near + wake * 0.35) * uGlow;
+      c *= 1.0 + glow * 0.6;
+      // mở màn: ánh sáng chạy từ trái sang phải, đầu vệt sáng hơn
+      float headX = (screen.x - uReveal + 0.16) / 0.07;
+      c *= (1.0 - smoothstep(uReveal - 0.22, uReveal, screen.x)) * (1.0 + 0.8 * exp(-headX * headX));
+
       // Vùng trời trống (không có cực quang): bỏ qua dens fbm2, exp() và pha màu nền sáng
       if (max(c.r, max(c.g, c.b)) <= 0.0005) {
-        gl_FragColor = vec4(mix(vec3(0.0), uPaper, uLight), 1.0);
+        gl_FragColor = vec4(daylight(uPaper, screen * uRes) * day, 1.0);
         return;
       }
 
@@ -363,16 +415,15 @@
       // hue-preserving tone-map: compress by the brightest channel so colours stay saturated
       float mx = max(c.r, max(c.g, c.b));
       c *= (1.0 - exp(-mx * 2.4)) / max(mx, 0.0001);
-      c *= 1.0 - smoothstep(0.9, 1.0, y);                    // fade at the very bottom
+      c += uPink * max(c.r, max(c.g, c.b)) * glow * 0.15;
 
-      // chế độ sáng: nền --paper, chuyển mượt giữa mực đơn sắc (uLightColor = 0) ↔ nhiều màu pastel (uLightColor = 1)
-      float lum = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
-      vec3 tint = c / max(lum, 0.001);
-      float tintLum = dot(tint, vec3(0.299, 0.587, 0.114));
-      vec3 pigment = clamp(mix(vec3(tintLum), tint, 1.35), 0.0, 1.0) * 0.76;
-      vec3 lightTone = mix(uInk, pigment, uLightColor);
-      vec3 inked = mix(uPaper, lightTone, lum * uInkK);
-      gl_FragColor = vec4(mix(c, inked, uLight), 1.0);
+      // Ban ngày: vẫn dải này, màu này, chỉ chỗ nào ánh sáng nhạt đi thì hiện nền giấy thay vì nền đen.
+      // Màu nào vốn nhạt (gần trắng) thì đậm lên một chút, không thì chìm mất trên giấy.
+      float lum = min(1.0, max(c.r, max(c.g, c.b)));
+      vec3 hue = c / max(lum, 0.001);
+      hue = pow(hue, vec3(1.0 + 0.8 * smoothstep(0.3, 0.8, min(hue.r, min(hue.g, hue.b)))));
+      c = mix(c, daylight(mix(uPaper, mix(hue, uPaper, 0.18), smoothstep(0.0, 0.95, lum)), screen * uRes), day);
+      gl_FragColor = vec4(c, 1.0);
     }
   `;
 
@@ -414,7 +465,8 @@
     "uRes", "uTime", "uTop", "uDepth", "uDip", "uTilt", "uRound", "uRipple", "uFlow",
     "uThick", "uMorph", "uDetail", "uSeed", "uIntensity",
     "uSmoke", "uSmokeDensity", "uSmokeSpeed",
-    "uLight", "uPaper", "uInk", "uInkK", "uLightColor",
+    "uLight", "uWave", "uPaper", "uGlass", "uGlassCorner",
+    "uPointer", "uBend", "uTrail", "uGlow", "uReveal", "uSide", "uStrand",
     "uPink", "uViolet", "uBlue", "uTeal", "uDeep",
   ].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
 
@@ -432,6 +484,97 @@
   window.addEventListener("scroll", () => {
     scrollYCached = window.scrollY || 0;
   }, { passive: true });
+
+  /* ---------- vị trí các phần trang (chỉ đo lại khi bố cục đổi) ---------- */
+  const nameNode = document.querySelector("#home h1");
+  const sectionNodes = Object.keys(LOOKS).map((id) => document.getElementById(id));
+  const formNode = document.querySelector("#contact form");
+  let sectionTops = [];
+  let looks = []; // dáng của từng phần với cỡ màn hình hiện tại
+  let shownW = 1; // cỡ canvas hiện ra trên trang (px, không tính thanh cuộn)
+  let shownH = 1;
+  function measure() {
+    const top = window.scrollY || 0;
+    const w = window.innerWidth || 1;
+    shownW = canvas.clientWidth || 1;
+    shownH = canvas.clientHeight || 1;
+    sectionTops = sectionNodes.map((n) => n.getBoundingClientRect().top + top);
+    const f = formNode.getBoundingClientRect();
+    LOOKS.contact.sideX = (f.left + f.width / 2) / w;
+    looks = Object.values(LOOKS).map((v) => (w <= 900 ? { ...v, ...v.narrow } : v));
+  }
+
+  const look = { ...LOOKS.home };
+  function updateLook(dt) {
+    const mark = scrollYCached + winH * 0.55;
+    const half = winH * 0.28;
+    const ease = 1 - Math.exp(-dt * 5);
+    for (const key in look) {
+      let v = looks[0][key];
+      for (let i = 1; i < looks.length; i++) {
+        v += (looks[i][key] - v) * smooth(sectionTops[i] - half, sectionTops[i] + half, mark);
+      }
+      look[key] += (v - look[key]) * ease;
+    }
+  }
+
+  /* ---------- con trỏ / ngón tay ---------- */
+  const mouse = { x: 0.5, y: 0.5, last: -Infinity };
+  const pointer = { x: 0.5, y: 0.5, k: 0, bend: 0 };
+  const trail = Array.from({ length: 6 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+  const trailData = new Float32Array(24);
+  function onPointer(e) {
+    const p = e.touches ? e.touches[0] : e;
+    if (!p) return;
+    mouse.x = p.clientX / window.innerWidth;
+    mouse.y = p.clientY / winH;
+    mouse.last = performance.now();
+    // hiệu ứng đã tan hết thì hiện ngay tại chỗ mới, không bay từ chỗ cũ sang
+    if (pointer.k < 0.02) {
+      pointer.x = mouse.x;
+      pointer.y = mouse.y;
+      const aspect = window.innerWidth / winH;
+      trail.forEach((n) => Object.assign(n, { x: mouse.x * aspect, y: mouse.y, vx: 0, vy: 0 }));
+    }
+  }
+
+  // Mở màn: CSS chạy mép sáng (--front) trên tên, cực quang đọc lại đúng vị trí đó nên luôn khớp nhau.
+  let opening = document.documentElement.classList.contains("opening");
+  function revealAt() {
+    if (!opening) return 10;
+    if (!nameNode.getAnimations().some((a) => a.playState !== "finished")) {
+      opening = false;
+      document.documentElement.classList.remove("opening");
+      return 10;
+    }
+    return parseFloat(getComputedStyle(nameNode).getPropertyValue("--front")) / window.innerWidth || 0;
+  }
+
+  function updatePointer(now, dt, edgeAt) {
+    const aspect = canvas.width / canvas.height;
+    const active = now - mouse.last < CFG.pointerIdle * 1000;
+    pointer.k += ((active ? 1 : 0) - pointer.k) * (1 - Math.exp(-dt * (active ? 4 : 1.2)));
+    const follow = 1 - Math.exp(-dt * 7);
+    const px = pointer.x;
+    const py = pointer.y;
+    pointer.x += (mouse.x - px) * follow;
+    pointer.y += (mouse.y - py) * follow;
+
+    // chuỗi 6 điểm bám nhau: rê nhanh thì kéo dài, dừng tay thì co lại và tan
+    let vx = ((pointer.x - px) * aspect) / dt;
+    let vy = (pointer.y - py) / dt;
+    const cap = Math.min(1, 1.6 / Math.max(0.001, Math.hypot(vx, vy)));
+    let lead = { x: pointer.x * aspect, y: pointer.y, vx: vx * cap * 0.05 * CFG.pointerWake, vy: vy * cap * 0.05 * CFG.pointerWake };
+    const lag = 1 - Math.exp(-dt * 9);
+    trail.forEach((n, i) => {
+      for (const key in n) n[key] += (lead[key] - n[key]) * lag;
+      lead = n;
+      trailData.set([n.x, n.y, n.vx, n.vy], i * 4);
+    });
+
+    const want = Math.max(-0.2, Math.min(0.2, (pointer.y - edgeAt(pointer.x)) * 0.5));
+    pointer.bend += (want * pointer.k * CFG.pointerPull - pointer.bend) * (1 - Math.exp(-dt * 5));
+  }
 
   /* ---------- smooth random signals that drive the big shape ---------- */
   const TAU = Math.PI * 2;
@@ -460,7 +603,9 @@
   const touch = window.matchMedia("(pointer: coarse)").matches;
   const start = performance.now();
   const baseSeed = Math.random() * 100;
-  let scrollK = 1;
+  let lastRender = 0;
+  // có mở màn thì chỉ mờ dần rất ngắn, phòng khi file này tải xong muộn hơn lúc mở màn
+  const fadeIn = opening ? 0.3 : CFG.fadeIn;
 
   /* ---------- chế độ sáng / tối (main.js phát sự kiện "themechange") ---------- */
   const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
@@ -476,25 +621,27 @@
   // Gửi các uniform hằng số 1 lần duy nhất thay vì mỗi khung hình
   gl.uniform1f(U.uRipple, CFG.ripple);
   gl.uniform1f(U.uFlow, CFG.flow);
-  gl.uniform1f(U.uThick, CFG.thickness);
   gl.uniform1f(U.uMorph, CFG.morph);
   gl.uniform1f(U.uSmoke, CFG.smoke);
   gl.uniform1f(U.uSmokeDensity, CFG.smokeDensity);
   gl.uniform1f(U.uSmokeSpeed, CFG.smokeSpeed);
   gl.uniform3f(U.uPaper, paper[0], paper[1], paper[2]);
-  gl.uniform1f(U.uInkK, CFG.lightStrength);
-  gl.uniform1f(U.uLightColor, CFG.lightColor);
   window.addEventListener("themechange", () => {
     lightTarget = isLight() ? 1 : 0;
-    if (reduce) {
-      light = lightTarget;
-      render(start + 5000);
-    }
+    nextDraw = 0;
+    // theme.js đang cho quầng sáng loang thì shader tự chia hai nửa, không cần chuyển dần cả màn hình
+    if (reduce || window.themeWave) light = lightTarget;
+    if (reduce) render(start + 5000);
   });
 
-  function setMix3(loc, a, b, k) {
-    gl.uniform3f(loc, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
-  }
+  const glassAt = new Float32Array(48);
+  const glassCorner = new Float32Array(12);
+  // theme.js gọi lúc bắt đầu và kết thúc đổi sáng/tối, để nền và kính đổi trong cùng một khung hình
+  window.redrawAurora = () => {
+    if (window.themeWave || lightTarget === light) render(performance.now());
+  };
+
+  const COLORS = ["pink", "violet", "blue", "teal", "deep"].map((key) => [U["u" + key[0].toUpperCase() + key.slice(1)], key]);
 
   function render(now, frameScale = 1) {
     const elapsed = Math.max(0, (now - start) / 1000);
@@ -527,7 +674,7 @@
       // a new aurora starts as a plain band, folds & colours grow in afterwards
       detail = smooth(CFG.fadeIn * 0.3, CFG.fadeIn * 1.8, ph);
     } else if (!reduce) {
-      env = smooth(0, CFG.fadeIn, sec);
+      env = smooth(0, fadeIn, sec);
     }
     // new random shape after every blackout
     const seed = baseSeed + cycleIdx * 17.31;
@@ -536,18 +683,23 @@
     // --- big shape from the smooth random signals
     const dep = Math.pow(sDepth(shapeT), 0.8);
     const depth = CFG.depthMin + (CFG.depthMax - CFG.depthMin) * dep;
-    const level = CFG.level + (sLevel(shapeT) - 0.5) * 0.12;
+    const dt = Math.min(0.1, Math.max(0.001, (now - (lastRender || now - 16)) / 1000));
+    lastRender = now;
+    if (!reduce) updateLook(dt);
+    const level = CFG.level + look.level + (sLevel(shapeT) - 0.5) * CFG.roam;
     const top = level - depth * 0.85; // deeper dip → arms rise toward the top corners
     const dip = 0.5 + (sDip(shapeT) - 0.5) * 0.5;
     const tilt = (sTilt(shapeT) - 0.5) * 2 * CFG.tiltMax;
     const round = 0.05 + 0.25 * sRound(shapeT);
 
-    // --- dim while scrolled past the hero (dùng scrollYCached tránh ép layout sync)
-    const scrolled = Math.min(1, scrollYCached / winH);
-    // Giữ thời gian chuyển màu và độ sáng khi hạ số khung hình trên điện thoại.
-    const dimEase = frameScale === 1 ? 0.08 : 1 - Math.pow(0.92, frameScale);
+    if (!reduce) {
+      // mép dải tại hoành độ x (cùng công thức với shader) + một nửa độ dày
+      updatePointer(now, dt, (x) =>
+        top + depth * (1 - (Math.hypot(x - dip, round) - round) / 0.55) + tilt * (x - 0.5) + look.thick * 0.4);
+    }
+
+    // Giữ thời gian chuyển màu khi hạ số khung hình trên điện thoại.
     const themeEase = frameScale === 1 ? CFG.themeEase : 1 - Math.pow(1 - CFG.themeEase, frameScale);
-    scrollK += (1 - CFG.scrollDim * scrolled - scrollK) * dimEase;
     light += (lightTarget - light) * themeEase;
     if (Math.abs(lightTarget - light) < 0.001) light = lightTarget;
 
@@ -556,18 +708,40 @@
     gl.uniform1f(U.uDepth, depth);
     gl.uniform1f(U.uDip, dip);
     gl.uniform1f(U.uTilt, tilt);
+    gl.uniform1f(U.uThick, look.thick);
+    gl.uniform1f(U.uStrand, look.strand);
+    gl.uniform1f(U.uGlow, CFG.pointerGlow * look.glow);
+    gl.uniform2f(U.uSide, look.sideX, look.side);
+    gl.uniform3f(U.uPointer, pointer.x, pointer.y, pointer.k * CFG.pointerPull);
+    gl.uniform1f(U.uBend, pointer.bend);
+    gl.uniform1f(U.uReveal, revealAt());
+    gl.uniform4fv(U.uTrail, trailData);
     gl.uniform1f(U.uRound, round);
     gl.uniform1f(U.uDetail, detail);
     gl.uniform1f(U.uSeed, seed);
     gl.uniform1f(U.uLight, light);
-    setMix3(U.uPink, pA.pink, pB.pink, pK);
-    setMix3(U.uViolet, pA.violet, pB.violet, pK);
-    setMix3(U.uBlue, pA.blue, pB.blue, pK);
-    setMix3(U.uTeal, pA.teal, pB.teal, pK);
-    setMix3(U.uDeep, pA.deep, pB.deep, pK);
-    setMix3(U.uInk, pA.ink, pB.ink, pK);
-    gl.uniform1f(U.uIntensity, CFG.intensity * env * scrollK * (0.5 + 0.5 * detail));
+    // Quầng sáng của theme.js tính bằng px của trang, đổi sang px của canvas (canvas vẽ nhỏ hơn rồi phóng lên).
+    const wave = window.themeWave;
+    if (wave) {
+      wave.advance(now);
+      const kx = canvas.width / shownW;
+      const ky = canvas.height / shownH;
+      const k = Math.max(kx, ky);
+      gl.uniform4f(U.uWave, wave.x * kx, wave.y * ky, wave.spread * k, wave.soft * k);
+      glassCorner.fill(-1);
+      wave.glass().slice(0, 12).forEach(({ x, y, w, h, corner }, i) => {
+        glassAt.set([x * kx, y * ky, w * kx, h * ky], i * 4);
+        glassCorner[i] = corner * k;
+      });
+      gl.uniform4fv(U.uGlass, glassAt);
+      gl.uniform1fv(U.uGlassCorner, glassCorner);
+    } else {
+      gl.uniform4f(U.uWave, 0, 0, 0, 0);
+    }
+    for (const [loc, key] of COLORS) gl.uniform3fv(loc, pA[key].map((v, i) => v + (pB[key][i] - v) * pK));
+    gl.uniform1f(U.uIntensity, CFG.intensity * env * look.light * (0.5 + 0.5 * detail));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    window.auroraDrawn?.(canvas); // stars.js nhìn dải sáng để biết sao nào đang nằm trên dải
   }
 
   /* Đo nhịp màn hình trên mọi khung, chỉ giới hạn số lần vẽ WebGL trên máy cảm ứng. */
@@ -576,6 +750,7 @@
   let lastNow = 0;
   let lastDraw = 0;
   let nextDraw = 0;
+  let drawnScroll = 0;
   let slowSince = 0;
   let rafId = 0;
 
@@ -591,7 +766,7 @@
 
     if (CFG.adaptive && resolution > CFG.minResolution) {
       const slow = frameMs > Math.max(minFrameMs * 1.6, 20);
-      if (!slow) slowSince = 0;
+      if (!slow || window.themeWave) slowSince = 0; // đang đổi sáng/tối thì khung hình chậm không tính là máy yếu
       else if (!slowSince) slowSince = now;
       else if (now - slowSince > 2000) {
         resolution = Math.max(CFG.minResolution, resolution * 0.8);
@@ -603,13 +778,14 @@
 
     if (!touch) {
       render(now);
-    } else if (now + 1 >= nextDraw) {
-      // Nền đã mờ phía dưới phần giới thiệu, không cần vẽ ở tốc độ cao.
-      const fps = scrollYCached >= winH ? 15 : frameMs > 35 ? 20 : 30;
+    } else if (now + 1 >= nextDraw || (window.themeWave && scrollYCached !== drawnScroll)) { // đang đổi sáng/tối mà trang vừa cuộn: màu vẽ sẵn sau tấm kính phải theo kịp
+      // Nền đã mờ phía dưới phần giới thiệu, không cần vẽ ở tốc độ cao; đổi sáng/tối thì vẽ dày cho mép sáng chạy mượt.
+      const fps = window.themeWave ? 60 : scrollYCached >= winH ? 15 : frameMs > 35 ? 20 : 30;
       const interval = 1000 / fps;
       const elapsed = lastDraw ? Math.min(now - lastDraw, 100) : 1000 / 60;
       render(now, elapsed * 0.06);
       lastDraw = now;
+      drawnScroll = scrollYCached;
       nextDraw = (now - nextDraw >= interval ? now : nextDraw) + interval;
     }
     rafId = requestAnimationFrame(loop);
@@ -628,10 +804,20 @@
 
   window.addEventListener("resize", () => {
     resize();
+    measure();
     nextDraw = 0;
     if (reduce) render(start + 5000);
   });
+  if (!reduce) {
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("touchmove", onPointer, { passive: true });
+  }
+  // phông tải xong, đổi ngôn ngữ, mở mục Experience… đều làm các phần trang dời chỗ
+  new ResizeObserver(measure).observe(document.body);
+
   resize();
+  measure();
   if (reduce) render(start + 5000);
   else rafId = requestAnimationFrame(loop);
 })();

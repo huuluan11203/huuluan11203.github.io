@@ -29,17 +29,20 @@
           document.documentElement.dataset.theme = "light";
         }
       } catch {}
+      // Mở màn: chạy mỗi lần mở hoặc tải lại trang. Tab mở ngầm thì bỏ qua vì lúc chuyển sang xem đã chạy xong.
+      if (!document.hidden) document.documentElement.classList.add("opening");
     </script>
-    <link rel="stylesheet" href="effects.css" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="effects.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=2" />
     <script src="main.js?v=2" defer></script>
-    <script src="dots.js" defer fetchpriority="low"></script>
-    <script src="aurora.js" defer fetchpriority="low"></script>
+    <script src="theme.js" defer></script>
+    <script src="stars.js" defer fetchpriority="low"></script>
+    <script src="aurora.js?v=2" defer fetchpriority="low"></script>
     <script src="liquid-glass.js" defer fetchpriority="low"></script>
   </head>
   <body>
     <canvas id="auroraBg" class="aurora-bg" aria-hidden="true"></canvas>
-    <canvas id="dotBg" class="dot-bg" aria-hidden="true"></canvas>
+    <div id="stars" aria-hidden="true"></div>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
       <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
@@ -155,7 +158,7 @@
             <h2 class="eyebrow"><span>02</span> <span data-vi="Kinh nghiệm">Experience</span></h2>
             <h3 data-vi="Cách tôi giải một bài toán">How I approach a problem</h3>
             <p data-vi="Trong 8 tuần thực tập tại DIGINET, tôi được giao tối ưu tốc độ xuất báo cáo Excel và được tự chọn hướng giải quyết.">During my eight-week internship at DIGINET, I was asked to speed up Excel report exports and was free to choose how to solve it.</p>
-            <p><span data-vi="Trước khi viết code, tôi tìm nguyên nhân gốc, so sánh các phương án rồi chọn Streaming kết hợp xử lý đa tiến trình. Với báo cáo 10.000 dòng, thời gian xử lý giảm từ">Before writing any code, I found the root cause, compared approaches and chose to combine streaming with multiprocessing. For a 10,000-row report, processing time dropped from</span> <strong data-vi="8,24 giây xuống 0,67 giây">8.24 seconds to 0.67 seconds</strong>.</p>
+            <p><span data-vi="Trước khi viết code, tôi tìm nguyên nhân gốc, so sánh các phương án rồi chọn Streaming kết hợp xử lý đa tiến trình. Với báo cáo 10.000 dòng, thời gian xử lý giảm từ">Before writing any code, I found the root cause, compared approaches and chose to combine streaming with multiprocessing. For a 10,000-&#8288;row report, processing time dropped from</span> <strong data-vi="8,24 giây xuống 0,67 giây">8.24 seconds to 0.67 seconds</strong>.</p>
           </div>
           <div class="expertise">
             <details open>

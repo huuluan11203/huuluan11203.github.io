@@ -68,25 +68,30 @@
   --accent: #fff;
   --ice: #abd5ff;
   --green: #62dc99;
+  --logo-lift: 1.9; /* độ sáng của logo MySQL; là biến để theme.js pha dần được khi đổi sáng/tối */
   --header: 84px;
 }
 
 [data-theme="light"] {
   color-scheme: light;
   --bg: var(--paper);
-  --panel: #ececf1;
-  --ink: #16171d;
-  --body: #272932;
-  --muted: #454854;
-  --line: #c9cbd1;
-  --outline: #b4b5bf;
-  --accent: #14151e;
-  --ice: #275685;
-  --green: #178551;
+  --panel: #fff;
+  --ink: #0b0f22;
+  --body: #11162b;
+  --muted: #2b3350;
+  --line: #c3cce7;
+  --outline: #7685bb;
+  --accent: #0b0f22;
+  --ice: #2338bd;
+  --green: #0b7f55;
+  --logo-lift: 1;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding-top: var(--header); }
+/* Bấm menu: cuộn sâu thêm cho dòng cuối của mục trước ra hẳn khỏi màn hình, không nằm lại sau menu và nút đổi ngôn ngữ, sáng tối.
+   Mép trên của mục dừng cách đỉnh màn hình 24px. */
+section:not(#home) { scroll-margin-top: calc(24px - var(--header)); }
 body {
   margin: 0;
   font: 400 1rem/1.7 "Be Vietnam Pro", "Segoe UI", sans-serif;
@@ -226,7 +231,7 @@ h1 {
   color: var(--body);
   line-height: 1.55;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 700;
 }
 .actions {
   justify-content: center;
@@ -246,16 +251,21 @@ h1 {
 }
 .button svg { width: 18px; height: 18px; stroke-width: 2.3; }
 .actions, .profiles { flex-wrap: wrap; }
-[data-theme="dark"] :is(.hero-meta, .role, .actions, .technologies, .split, footer) {
+[data-theme="dark"] :is(.actions, .technologies, .split, footer) {
   text-shadow: 0 1px 3px #0009, 0 2px 14px #0009;
 }
+/* Dải sáng đi khắp màn hình, xuống tới đáy: chữ nhỏ có bóng sát nét cho dễ đọc, còn nền vẫn sáng đều. */
+[data-theme="dark"] :is(.role, .hero-meta) {
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000a, 0 2px 14px #0009;
+}
+[data-theme="light"] :is(.role, .hero-meta) { color: var(--ink); }
 .hero-meta {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   color: var(--body);
   font-size: .86rem;
-  font-weight: 600;
+  font-weight: 700;
   padding-bottom: clamp(20px, 4svh, 54px);
 }
 .location, .availability { gap: 10px; }
@@ -278,7 +288,7 @@ h1 {
 .technologies h2 {
   flex: none;
   color: var(--muted);
-  font-size: .72rem;
+  font-size: .8rem;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -304,7 +314,7 @@ h1 {
 .technologies img { width: 30px; height: 30px; }
 .technologies img[src$="javascript.svg"] { border-radius: 4px; width: 27px; height: 27px; }
 .technologies img[src$="java.svg"], .technologies img[src$="mysql.svg"] { width: 36px; height: 36px; }
-[data-theme="dark"] img[src$="mysql.svg"] { filter: brightness(1.9); }
+.technologies img[src$="mysql.svg"] { filter: brightness(var(--logo-lift)); }
 
 
 /* Profile, skills and contact */
@@ -380,6 +390,8 @@ details p { padding: 0 24px 24px 36px; }
   #skills .split { grid-template-columns: 42% 51%; }
   #skills .split > :first-child { grid-area: 1 / 2; }
   .expertise { grid-area: 1 / 1; }
+  .split p:not(.eyebrow, .hint) { font-size: 1.0625rem; }
+  .split p strong { white-space: nowrap; } /* giữ con số kết quả trên một dòng */
 }
 
 .contact-line, .profiles, .profiles a, footer, footer a {
@@ -420,7 +432,7 @@ textarea { resize: vertical; min-height: 124px; }
 .form-glass { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 form > :not(.form-glass) { position: relative; }
 form > :nth-child(n+4) { grid-column: 1/-1; }
-.split .hint { color: var(--muted); font-size: .86rem; margin-top: -8px; }
+.split .hint { color: var(--muted); font-size: .92rem; margin-top: -8px; }
 footer {
   padding-block: 32px;
   color: var(--muted);
@@ -505,10 +517,11 @@ footer a { margin-inline-start: auto; }
     right: 0;
     text-align: center;
     font-size: 1rem;
-    --glass-tint: color-mix(in srgb, var(--bg) 80%, transparent);
+    --glass-tint: rgba(0, 0, 0, .8); /* nằm đè lên chữ của trang */
     max-height: calc(100dvh - var(--header));
     overflow: auto;
   }
+  [data-theme="light"] nav.glass { --glass-tint: rgba(255, 255, 255, .86); }
   nav.glass.open { display: grid; gap: 2px; }
   nav [aria-current]::after { display: none; }
   h1 { font-size: min(10.6vw, 62px); margin: 26px auto 16px; }
@@ -520,7 +533,6 @@ footer a { margin-inline-start: auto; }
   .button { padding: 10px 12px; min-height: 44px; gap: 6px; font-size: .81rem; }
   .actions svg { width: 16px; height: 16px; }
   .circle { width: 44px; }
-  .technologies h2 { font-size: .7rem; }
   .technologies ul { width: 100%; gap: 24px 8px; }
   .technologies li { flex-direction: column; font-size: .84rem; gap: 6px; }
   .technologies li img[src$=".svg"] { width: 32px; height: 32px; margin: 0; }
@@ -529,12 +541,12 @@ footer a { margin-inline-start: auto; }
   h3 { font-size: clamp(1.7rem, 8vw, 2rem); margin: 12px 0; }
   .contact-line { gap: 8px; font-size: .92rem; }
   form .button { width: 100%; }
-  footer { font-size: .8rem; }
+  footer { font-size: .88rem; }
 }
 
 @media (max-width: 375px) {
   .container { width: 91%; }
-  footer { font-size: .75rem; gap: 8px; }
+  footer { font-size: .8rem; gap: 8px; }
   #visits svg { display: none; }
   .settings { gap: 6px; }
   #language { padding-inline: 9px; }
