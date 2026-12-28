@@ -130,6 +130,59 @@
 
 [data-theme="light"] :is(a, button).glass { --glass-bg: rgba(255, 255, 255, 0); } /* nền sáng không phủ trắng lúc rê chuột */
 
+/* Rê chuột vào nút thì chữ thành dải màu từ trái sang phải. */
+:root {
+  --rainbow: linear-gradient(90deg, #B3CAE1, #B5B5D5, #C3B4D2, #DBB6C7, #E5B9AE, #ECC5A7, #ECD1AD, #E7E0B2, #D0D2B1, #C2C8B0);
+  --rainbow-from: #B3CAE1;
+  --rainbow-mid: #E5B9AE;
+  --rainbow-to: #C2C8B0;
+}
+/* Navbar ở nền sáng: đúng 10 sắc trên, chỉ đậm xuống vừa đủ đọc trên nền trắng. */
+[data-theme="light"] nav { --rainbow: linear-gradient(90deg, #7194B7, #8D8CBD, #9F87B5, #B8819B, #C28070, #BE8454, #B28A50, #9E9147, #929460, #8C9570); }
+/* Ba nút ở đầu trang lúc rê chuột có nền xám xanh, nên vẫn 10 sắc đó nhưng sáng hơn cho nổi. */
+[data-theme="light"] .actions {
+  --rainbow: linear-gradient(90deg, #C8E3FE, #DDDDFE, #EBD8FE, #FED4E7, #FED7CD, #FDD9BC, #FDE0B9, #FDF4B9, #F9FDB9, #ECFDB9);
+  --rainbow-from: #C8E3FE;
+  --rainbow-to: #ECFDB9;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Dải màu luôn nằm sẵn trên cùng với cỡ 0, rê chuột thì mở ra và màu chữ mờ đi để lộ nó: chữ đổi màu mượt cả hai chiều.
+     Bên dưới là đúng các lớp nền của .glass. */
+  nav a {
+    background: var(--rainbow) content-box;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-size: 0 0;
+    transition: color .18s, background-size 0s .18s;
+  }
+  nav a:is(:hover, :focus-visible) { color: transparent; background-size: 100% 100%; transition: color .18s, background-size 0s; }
+
+  :is([data-theme="dark"] :is(.button, #copy, #language), .actions .button).glass {
+    background:
+      var(--rainbow) content-box,
+      var(--glass-fringe),
+      linear-gradient(var(--glass-bg), var(--glass-bg)),
+      linear-gradient(var(--glass-tint), var(--glass-tint)),
+      var(--lg-spec) 0 0 / 100% 100% no-repeat;
+    -webkit-background-clip: text, border-box, border-box, border-box, border-box, border-box;
+    background-clip: text, border-box, border-box, border-box, border-box, border-box;
+    background-size: 0 0, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    transition: box-shadow .3s, filter .3s, background-color .3s, color .3s, background-size 0s .3s;
+  }
+  :is([data-theme="dark"] :is(.button, #copy, #language), .actions .button).glass:is(:hover, :focus-visible) {
+    background-color: var(--hover);
+    background-size: 100% 100%;
+    color: transparent;
+    text-shadow: none; /* chữ trong suốt thì bóng đen đè lên màu */
+    transition: box-shadow .3s, filter .3s, background-color .3s, color .3s, background-size 0s;
+  }
+  .button svg, #language span { transition: color .3s; }
+  [data-theme="dark"] #language.glass:is(:hover, :focus-visible) span[lang] { color: transparent; }
+  [data-theme="dark"] #language.glass:is(:hover, :focus-visible) [aria-hidden] { color: var(--rainbow-mid); }
+  :is([data-theme="dark"] .button, .actions .button):is(:hover, :focus-visible) svg { color: var(--rainbow-from); }
+  :is([data-theme="dark"] .button, .actions .button):is(:hover, :focus-visible) * + svg { color: var(--rainbow-to); } /* icon đứng sau chữ */
+}
+
 /* gentle twinkle: the halo breathes brighter / softer */
 @keyframes btnGlowPulse {
   from {
@@ -307,3 +360,19 @@ footer {
 .wave-half div { position: absolute; inset: 0; will-change: transform; }
 .wave-half.light { --mask: radial-gradient(var(--at), #000 max(1px, var(--wave-in) - 1px), #000 max(2px, var(--wave-in)), rgb(0 0 0 / .85) max(3px, var(--near)), rgb(0 0 0 / .15) max(4px, var(--far)), transparent max(5px, var(--wave-out)), transparent max(6px, var(--wave-out) + 1px)); }
 .wave-half.dark { --mask: radial-gradient(var(--at), transparent max(1px, var(--wave-in) - 1px), transparent max(2px, var(--wave-in)), rgb(0 0 0 / .15) max(3px, var(--near)), rgb(0 0 0 / .85) max(4px, var(--far)), #000 max(5px, var(--wave-out)), #000 max(6px, var(--wave-out) + 1px)); }
+
+/* Hiệu ứng xuất hiện khi cuộn tới (reveal.js). Khối chưa tới thì giấu, bản in thì vẫn hiện đủ. */
+@media screen {
+  .unseen { opacity: 0; }
+}
+/* Mảnh chữ lúc đang diễn: đứng đúng chỗ cũ trong dòng. */
+.fx-piece, .fx-box { display: inline-block; white-space: nowrap; }
+.eyebrow .fx-box { clip-path: inset(-20px -20px -20px -12px); } /* mép trái là đầu nét kẻ: chữ trượt ra từ đó */
+h3 .fx-box { clip-path: inset(-.25em -.2em); } /* chừa chỗ cho dấu tiếng Việt, chân chữ và bóng chữ mà không đè lên từ kế bên */
+h3 .fx-piece { transform-origin: 0 100%; }
+.eyebrow::before { transform-origin: 0 50%; }
+/* Nét kẻ tạm, tự vẽ từ trái sang phải đúng chỗ nét thật. */
+.fx-rule { position: absolute; inset: 0 0 auto; border-top: 1px solid var(--line); translate: 0 -100%; transform-origin: 0 50%; }
+.fx-rule.low { inset: auto 0 0; translate: 0 100%; }
+:is(.profile div, summary, .expertise):has(> .fx-rule) { position: relative; }
+:is(.profile div, details, .expertise):has(.fx-rule) { border-color: #0000; }

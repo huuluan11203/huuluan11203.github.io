@@ -128,6 +128,16 @@
       deep: [0.20, 0.24, 0.54],
     },
     {
+      name: "Bright Violet",
+      across: 1, // pink, violet, blue, deep chạy từ trái sang phải màn hình thay vì xếp lớp theo bề dày của dải
+      pink: [0.44, 0.32, 0.99],
+      violet: [0.35, 0.24, 0.74],
+      blue: [0.29, 0.22, 0.58],
+      deep: [0.26, 0.24, 0.51],
+      edge: [0.87, 0.81, 0.94], // mép trên
+      teal: [0.88, 0.69, 1.53], // vệt loang bên trong
+    },
+    {
       name: "Smoky Slate",
       pink: [0.78, 0.81, 0.86],
       violet: [0.56, 0.60, 0.67],
@@ -225,6 +235,8 @@
     uniform vec3 uBlue;
     uniform vec3 uTeal;
     uniform vec3 uDeep;
+    uniform float uAcross;   // 0 = màu xếp lớp theo bề dày của dải, 1 = chạy từ trái sang phải màn hình
+    uniform vec3 uEdge;      // khi chạy ngang: màu của mép trên
 
     // Nền sáng nhìn qua kính: đúng phép tính --turn trong effects.css, vẽ sẵn ở đây lúc đang đổi sáng/tối.
     vec3 behindGlass(vec3 v) { return clamp(mix(vec3(dot(v, vec3(0.213, 0.715, 0.072))), v, 0.65), 0.0, 1.0); }
@@ -264,7 +276,13 @@
       c = mix(c, uTeal, smoothstep(0.36, 0.55, h) * (1.0 - smoothstep(0.62, 0.85, h)) * detail * streak);
       c = mix(c, uDeep, smoothstep(0.75, 1.0, h));
       // while a new aurora is still forming it is a plain violet band
-      return mix(mix(uViolet, uDeep, h), c, detail);
+      c = mix(mix(uViolet, uDeep, h), c, detail);
+      if (uAcross <= 0.0) return c;
+      float s = gl_FragCoord.x / uRes.x * 3.0;
+      vec3 across = mix(mix(uPink, uViolet, clamp(s, 0.0, 1.0)), mix(uBlue, uDeep, clamp(s - 2.0, 0.0, 1.0)), clamp(s - 1.0, 0.0, 1.0));
+      across = mix(across, uTeal, smoothstep(0.2, 0.45, h) * (1.0 - smoothstep(0.65, 0.95, h)) * streak * 0.75);
+      across = mix(across, uEdge, (1.0 - smoothstep(0.02, 0.26, h)) * 0.7);
+      return mix(c, across, uAcross);
     }
 
 
@@ -334,7 +352,7 @@
       // thin bright pink-violet line right on the top edge (front sheet only)
       if (rimK > 0.0) {
         float rim = exp(-abs(d - 0.004) / 0.024);
-        col = mix(col, uPink * 1.15, rim * 0.45 * rimK * det);
+        col = mix(col, mix(uPink, col, uAcross) * 1.15, rim * 0.45 * rimK * det);
       }
 
       return col * body;
@@ -428,7 +446,7 @@
       float lum = min(1.0, max(c.r, max(c.g, c.b)));
       vec3 hue = c / max(lum, 0.001);
       hue = pow(hue, vec3(1.0 + 0.8 * smoothstep(0.3, 0.8, min(hue.r, min(hue.g, hue.b)))));
-      c = mix(c, daylight(mix(uPaper, mix(hue, uPaper, 0.18), smoothstep(0.0, 0.95, lum)), screen * uRes), day);
+      c = mix(c, daylight(mix(uPaper, mix(hue, uPaper, 0.18 + 0.12 * uAcross), smoothstep(0.0, 0.95, lum)), screen * uRes), day);
       gl_FragColor = vec4(c, 1.0);
     }
   `;
@@ -486,7 +504,7 @@
     "uSmoke", "uSmokeDensity", "uSmokeSpeed",
     "uLight", "uWave", "uPaper", "uGlass", "uGlassCorner",
     "uPointer", "uBend", "uTrail", "uGlow", "uReveal", "uSide", "uStrand",
-    "uPink", "uViolet", "uBlue", "uTeal", "uDeep",
+    "uPink", "uViolet", "uBlue", "uTeal", "uDeep", "uAcross", "uEdge",
   ].forEach((n) => (U[n] = gl.getUniformLocation(prog, n)));
 
   let resolution = CFG.resolution; // có thể tự giảm trên máy yếu (xem loop)
@@ -760,6 +778,9 @@
       gl.uniform4f(U.uWave, 0, 0, 0, 0);
     }
     for (const [loc, key] of COLORS) gl.uniform3fv(loc, pA[key].map((v, i) => v + (pB[key][i] - v) * pK));
+    const acrossA = pA.across || 0;
+    gl.uniform1f(U.uAcross, acrossA + ((pB.across || 0) - acrossA) * pK);
+    gl.uniform3fv(U.uEdge, pA.edge || pB.edge || pA.pink);
     gl.uniform1f(U.uIntensity, CFG.intensity * env * look.light * (0.5 + 0.5 * detail));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     window.auroraDrawn?.(canvas); // stars.js nhìn dải sáng để biết sao nào đang nằm trên dải
@@ -784,7 +805,7 @@
 
     if (CFG.adaptive && (touch || resolution > CFG.minResolution)) {
       const slow = frameMs > (touch ? 1000 / CFG.plainBelow : Math.max(minFrameMs * 1.6, 20));
-      if (!slow || window.themeWave) slowSince = 0; // đang đổi sáng/tối thì khung hình chậm không tính là máy yếu
+      if (!slow || window.themeWave || window.warming) slowSince = 0; // đang đổi sáng/tối hay vẽ nháp (warm.js) thì khung hình chậm không tính là máy yếu
       else if (!slowSince) slowSince = now;
       else if (now - slowSince > 2000) {
         if (touch) {
