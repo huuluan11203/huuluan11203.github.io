@@ -113,7 +113,7 @@
   // Thế chỗ bằng hai bản sao chồng khít, một tối một sáng, mỗi bản chỉ hiện ở nửa của mình (mặt nạ trong effects.css).
   // Khung mặt nạ rộng hơn chữ để không cắt mất bóng và nét tràn, nhưng không ra ngoài trang kẻo sinh thanh cuộn ngang.
   const ROOM = 64;
-  function split(el, looks) {
+  function place(el) {
     const box = el.getBoundingClientRect();
     const base = el.offsetParent.getBoundingClientRect();
     const side = Math.max(0, Math.min(ROOM, box.left, root.clientWidth - box.right));
@@ -122,6 +122,9 @@
     const snap = (v) => Math.floor(v / 20) * 20;
     const left = snap(box.left - side);
     const top = snap(box.top + scrollY - ROOM) - scrollY;
+    return { el, box, base, side, left, top, opening: el.getAnimations() };
+  }
+  function split({ el, box, base, side, left, top, opening }, looks) {
     const halves = Object.entries(looks).map(([theme, look]) => {
       const half = document.createElement("div");
       const text = el.cloneNode(true);
@@ -142,8 +145,7 @@
       half.append(layer);
       el.after(half);
       // đang mở màn thì tên hiện tiếp từ đúng chỗ cũ
-      const opening = el.getAnimations();
-      text.getAnimations().forEach((animation, i) => { animation.currentTime = opening[i].currentTime; });
+      if (opening.length) text.getAnimations().forEach((animation, i) => { animation.currentTime = opening[i].currentTime; });
       return half;
     });
     el.style.opacity = 0;
@@ -154,8 +156,7 @@
   function start(way) {
     capture();
     const { dark, light } = scene;
-    nameFilters.after(dark.filters, light.filters);
-    scene.blocks.forEach((el, i) => tint(el, dark.blocks[i], light.blocks[i]));
+    // Đo hết trước, ghi hết sau: xen kẽ thì mỗi lần đo trình duyệt lại phải tính lại cả trang, bấm nút là khựng.
     // Kính ở nền sáng làm dịu màu phía sau (--turn trong effects.css): đang đổi thì mỗi nửa kính cần một kiểu, nên tạm bỏ nó ra và aurora.js vẽ sẵn màu đã dịu.
     scene.glass = scene.blocks.flatMap((el, i) => {
       const css = getComputedStyle(el);
@@ -163,9 +164,6 @@
       const corner = css.borderTopLeftRadius;
       return [{ el, corner: parseFloat(corner), percent: corner.endsWith("%") }];
     });
-    scene.glass.forEach(({ el }) => el.style.setProperty("--turn", " "));
-    scene.splits = scene.wide.map((el, i) => split(el, { dark: dark.wide[i], light: light.wide[i] }));
-    scene.days = [];
     // chỗ chữ thật sự nằm: khung của khối có thể rộng hơn chữ nhiều, tính theo khung thì chữ đổi màu trước khi mép sáng tới
     scene.shapes = scene.blocks.map((el) => {
       if (el.matches(".glass, .button, .profile, .form-glass")) return el;
@@ -173,11 +171,18 @@
       text.selectNodeContents(el);
       return text;
     });
+    scene.days = [];
     scene.width = innerWidth;
+    const places = scene.wide.map(place);
     window.themeWave = Object.assign(makeWave(way), { glass: glassOnScreen });
-    paint();
-    window.redrawAurora?.(); // kính vừa đổi kiểu thì nền sau nó phải đổi theo ngay trong khung hình này
-    requestAnimationFrame(step);
+    const seen = look();
+
+    nameFilters.after(dark.filters, light.filters);
+    scene.blocks.forEach((el, i) => tint(el, dark.blocks[i], light.blocks[i]));
+    scene.glass.forEach(({ el }) => el.style.setProperty("--turn", " "));
+    scene.splits = places.map((at, i) => split(at, { dark: dark.wide[i], light: light.wide[i] }));
+    paint(seen);
+    requestAnimationFrame(step); // aurora.js cũng vẽ lại nền sau kính trong đúng khung hình đó
   }
 
   // Các tấm kính đang thấy. aurora.js gọi ngay lúc vẽ, vì trang có thể vừa cuộn.
@@ -196,15 +201,18 @@
     });
   }
 
-  function paint() {
-    const { x, y, spread, soft } = window.themeWave;
+  function look() {
+    const { x, y } = window.themeWave;
     const distances = scene.blocks.map((el, i) => {
       const box = scene.shapes[i].getBoundingClientRect();
       // khối thò xuống dưới màn hình thì tính phần đang thấy, vì quầng sáng chỉ loang tới góc màn hình
       const bottom = Math.max(box.top, Math.min(innerHeight, box.bottom));
       return Math.hypot(box.left + box.width / 2 - x, (box.top + bottom) / 2 - y);
     });
-    const boxes = scene.wide.map((el) => el.getBoundingClientRect());
+    return { distances, boxes: scene.wide.map((el) => el.getBoundingClientRect()) };
+  }
+  function paint({ distances, boxes }) {
+    const { x, y, spread, soft } = window.themeWave;
     root.style.colorScheme = window.themeWave.at < 0.5 ? "dark" : "light"; // thanh cuộn
     distances.forEach((distance, i) => {
       const day = smooth(((spread - distance) / soft - 0.5) / SNAP + 0.5);
@@ -225,7 +233,7 @@
     const wave = window.themeWave;
     if (!wave) return;
     wave.advance(now);
-    paint();
+    paint(look());
     if (wave.at === (wave.way > 0 ? 1 : 0)) finish();
     else requestAnimationFrame(step);
   }
@@ -248,7 +256,7 @@
 
   // Chạy trước main.js: ghi lại màu của theme cũ. Lớp .wave tắt transition để theme mới cũng đọc được màu cuối cùng ngay.
   document.addEventListener("click", ({ target }) => {
-    if (window.themeWave || !button.contains(target) || sky.classList.contains("aurora-fallback")) return;
+    if (window.themeWave || !button.contains(target) || sky.classList.contains("aurora-fallback") || root.classList.contains("plain")) return;
     const pick = (selector) => [...document.querySelectorAll(selector)].filter(shown);
     scene = { blocks: pick(BLOCKS), wide: pick(WIDE) };
     scene.blocks.forEach((el) => el.classList.add("wave"));

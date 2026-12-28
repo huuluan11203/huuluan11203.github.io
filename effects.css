@@ -190,11 +190,15 @@ footer {
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100lvh; /* như #stars: thanh địa chỉ điện thoại co giãn thì nền vẫn đứng yên */
   z-index: 0;
   display: block;
   pointer-events: none;
   contain: strict;
 }
+
+/* Điện thoại không chạy mượt nổi nền động: chỉ còn nền đen / trắng của trang. */
+.plain :is(.aurora-bg, #stars) { opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
 
 .aurora-bg.aurora-fallback {
   background:

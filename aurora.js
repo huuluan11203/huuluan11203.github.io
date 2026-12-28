@@ -1,6 +1,7 @@
-(function () {
+(async function () {
+  const root = document.documentElement;
   const canvas = document.getElementById("auroraBg");
-  if (!canvas) return;
+  if (!canvas || root.classList.contains("plain")) return;
 
   // ---------------- Tuỳ chỉnh ----------------
   const CFG = {
@@ -33,6 +34,7 @@
     // --- hiệu năng ---
     adaptive: true, // máy yếu (rớt dưới ~50fps liên tục 2 giây) → tự giảm độ phân giải vẽ
     minResolution: 0.35, // độ phân giải thấp nhất khi tự giảm
+    plainBelow: 45, // điện thoại chạy dưới ngần này hình/giây liên tục 2 giây → bỏ nền động, để nền đen / trắng
   };
 
   // Các bộ màu mát lạnh, dịu mắt, dùng chung cho cả hai chế độ (sắp theo vòng sắc độ lạnh liền mạch)
@@ -181,7 +183,9 @@
     void main() { gl_Position = vec4(p, 0.0, 1.0); }
   `;
 
+  const NOISE = 128; // cạnh của bảng số ngẫu nhiên, hết bảng thì lặp lại (rộng hơn màn hình nhiều lần)
   const frag = `
+    #define NOISE ${NOISE}.0
     #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;
     #else
@@ -235,12 +239,14 @@
       return v;
     }
 
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    // Số ngẫu nhiên ở bốn góc của mỗi ô nằm sẵn trong một điểm ảnh (xem noiseTable), khỏi tính sin() bốn lần.
+    uniform sampler2D uNoise;
     float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
+      vec2 i = floor(p), f = p - i;
       vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      vec4 h = texture2D(uNoise, (i + 0.5) / NOISE);
+      vec2 v = mix(h.xz, h.yw, u.x);
+      return mix(v.x, v.y, u.y);
     }
     float fbm(vec2 p) {
       float v = 0.0, a = 0.5;
@@ -431,23 +437,20 @@
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.warn("Aurora shader:", gl.getShaderInfoLog(s));
-      return null;
-    }
     return s;
   }
   const vs = compile(gl.VERTEX_SHADER, vert);
   const fs = compile(gl.FRAGMENT_SHADER, frag);
-  if (!vs || !fs) {
-    canvas.classList.add("aurora-fallback");
-    return;
-  }
   const prog = gl.createProgram();
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
+  // Card đồ hoạ dịch shader ở luồng riêng: đợi xong rồi mới hỏi kết quả, hỏi sớm thì cả trang đứng hình lúc mở màn.
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const parallel = !reduce && gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) await new Promise(requestAnimationFrame);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.warn("Aurora shader:", gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(prog));
     canvas.classList.add("aurora-fallback");
     return;
   }
@@ -459,6 +462,22 @@
   const loc = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  // noiseTable: ô (x, y) giữ số ngẫu nhiên của bốn góc (x, y), (x+1, y), (x, y+1), (x+1, y+1)
+  const hash = (x, y) => {
+    const v = Math.sin((x % NOISE) * 127.1 + (y % NOISE) * 311.7) * 43758.5453;
+    return (v - Math.floor(v)) * 255;
+  };
+  const noiseTable = new Uint8Array(NOISE * NOISE * 4);
+  for (let y = 0, i = 0; y < NOISE; y++) {
+    for (let x = 0; x < NOISE; x++) {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) noiseTable[i++] = hash(x + dx, y + dy);
+    }
+  }
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NOISE, NOISE, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTable);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 
   const U = {};
   [
@@ -475,9 +494,13 @@
   let scrollYCached = window.scrollY || 0;
   function resize() {
     const s = resolution;
-    winH = window.innerHeight || 1;
-    canvas.width = Math.max(1, Math.round(window.innerWidth * s));
-    canvas.height = Math.max(1, Math.round(winH * s));
+    // Cao 100lvh (effects.css): thanh địa chỉ điện thoại co giãn thì canvas vẫn nguyên cỡ, nền không giật.
+    winH = canvas.clientHeight || window.innerHeight || 1;
+    const w = Math.max(1, Math.round(window.innerWidth * s));
+    const h = Math.max(1, Math.round(winH * s));
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w;
+    canvas.height = h;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
   }
@@ -539,12 +562,12 @@
   }
 
   // Mở màn: CSS chạy mép sáng (--front) trên tên, cực quang đọc lại đúng vị trí đó nên luôn khớp nhau.
-  let opening = document.documentElement.classList.contains("opening");
+  let opening = root.classList.contains("opening");
   function revealAt() {
     if (!opening) return 10;
     if (!nameNode.getAnimations().some((a) => a.playState !== "finished")) {
       opening = false;
-      document.documentElement.classList.remove("opening");
+      root.classList.remove("opening");
       return 10;
     }
     return parseFloat(getComputedStyle(nameNode).getPropertyValue("--front")) / window.innerWidth || 0;
@@ -599,7 +622,6 @@
     return k * k * (3 - 2 * k);
   };
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const touch = window.matchMedia("(pointer: coarse)").matches;
   const start = performance.now();
   const baseSeed = Math.random() * 100;
@@ -611,13 +633,15 @@
   const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
   let lightTarget = isLight() ? 1 : 0;
   let light = lightTarget;
+  // Safari có lúc chạy file này trước khi effects.css tới: chưa thấy --paper thì khung hình sau đọc lại, không thì nền sáng ra màu sai.
+  let paperRead = false;
   function readPaper() {
-    const hex = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim().replace("#", "");
-    const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
-    const n = parseInt(full, 16);
-    return Number.isNaN(n) || full.length !== 6 ? [0.906, 0.906, 0.918] : [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    const hex = getComputedStyle(root).getPropertyValue("--paper").trim();
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+    const n = parseInt(hex.slice(1), 16);
+    gl.uniform3f(U.uPaper, (n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    paperRead = true;
   }
-  const paper = readPaper();
   // Gửi các uniform hằng số 1 lần duy nhất thay vì mỗi khung hình
   gl.uniform1f(U.uRipple, CFG.ripple);
   gl.uniform1f(U.uFlow, CFG.flow);
@@ -625,10 +649,8 @@
   gl.uniform1f(U.uSmoke, CFG.smoke);
   gl.uniform1f(U.uSmokeDensity, CFG.smokeDensity);
   gl.uniform1f(U.uSmokeSpeed, CFG.smokeSpeed);
-  gl.uniform3f(U.uPaper, paper[0], paper[1], paper[2]);
   window.addEventListener("themechange", () => {
     lightTarget = isLight() ? 1 : 0;
-    nextDraw = 0;
     // theme.js đang cho quầng sáng loang thì shader tự chia hai nửa, không cần chuyển dần cả màn hình
     if (reduce || window.themeWave) light = lightTarget;
     if (reduce) render(start + 5000);
@@ -636,14 +658,15 @@
 
   const glassAt = new Float32Array(48);
   const glassCorner = new Float32Array(12);
-  // theme.js gọi lúc bắt đầu và kết thúc đổi sáng/tối, để nền và kính đổi trong cùng một khung hình
+  // theme.js gọi lúc đổi sáng/tối xong, để nền và kính đổi trong cùng một khung hình
   window.redrawAurora = () => {
     if (window.themeWave || lightTarget === light) render(performance.now());
   };
 
   const COLORS = ["pink", "violet", "blue", "teal", "deep"].map((key) => [U["u" + key[0].toUpperCase() + key.slice(1)], key]);
 
-  function render(now, frameScale = 1) {
+  function render(now) {
+    if (!paperRead) readPaper();
     const elapsed = Math.max(0, (now - start) / 1000);
     const sec = elapsed * CFG.speed;
     const t = sec + 20.0;
@@ -698,9 +721,7 @@
         top + depth * (1 - (Math.hypot(x - dip, round) - round) / 0.55) + tilt * (x - 0.5) + look.thick * 0.4);
     }
 
-    // Giữ thời gian chuyển màu khi hạ số khung hình trên điện thoại.
-    const themeEase = frameScale === 1 ? CFG.themeEase : 1 - Math.pow(1 - CFG.themeEase, frameScale);
-    light += (lightTarget - light) * themeEase;
+    light += (lightTarget - light) * CFG.themeEase;
     if (Math.abs(lightTarget - light) < 0.001) light = lightTarget;
 
     gl.uniform1f(U.uTime, t);
@@ -744,13 +765,10 @@
     window.auroraDrawn?.(canvas); // stars.js nhìn dải sáng để biết sao nào đang nằm trên dải
   }
 
-  /* Đo nhịp màn hình trên mọi khung, chỉ giới hạn số lần vẽ WebGL trên máy cảm ứng. */
+  /* Đo nhịp màn hình trên mọi khung: máy tính yếu thì giảm độ phân giải vẽ, điện thoại không chạy mượt nổi thì bỏ nền động. */
   let frameMs = 16.7; // khoảng cách trung bình giữa các khung hình (ms)
   let minFrameMs = Infinity; // ≈ chu kỳ quét của màn hình
   let lastNow = 0;
-  let lastDraw = 0;
-  let nextDraw = 0;
-  let drawnScroll = 0;
   let slowSince = 0;
   let rafId = 0;
 
@@ -759,35 +777,28 @@
     if (document.visibilityState === "hidden") return;
     const dt = now - lastNow;
     lastNow = now;
-    if (dt > 3 && dt < 100) {
+    if (dt > 3 && dt < 500) {
       frameMs += (dt - frameMs) * 0.05;
       minFrameMs = Math.min(minFrameMs, dt);
     }
 
-    if (CFG.adaptive && resolution > CFG.minResolution) {
-      const slow = frameMs > Math.max(minFrameMs * 1.6, 20);
+    if (CFG.adaptive && (touch || resolution > CFG.minResolution)) {
+      const slow = frameMs > (touch ? 1000 / CFG.plainBelow : Math.max(minFrameMs * 1.6, 20));
       if (!slow || window.themeWave) slowSince = 0; // đang đổi sáng/tối thì khung hình chậm không tính là máy yếu
       else if (!slowSince) slowSince = now;
       else if (now - slowSince > 2000) {
+        if (touch) {
+          root.classList.add("plain"); // effects.css cho nền động mờ đi, stars.js cũng dừng
+          try { sessionStorage.setItem("bhl_portfolio_plain", "1"); } catch {}
+          return;
+        }
         resolution = Math.max(CFG.minResolution, resolution * 0.8);
         resize();
-        nextDraw = 0;
         slowSince = now;
       }
     }
 
-    if (!touch) {
-      render(now);
-    } else if (now + 1 >= nextDraw || (window.themeWave && scrollYCached !== drawnScroll)) { // đang đổi sáng/tối mà trang vừa cuộn: màu vẽ sẵn sau tấm kính phải theo kịp
-      // Nền đã mờ phía dưới phần giới thiệu, không cần vẽ ở tốc độ cao; đổi sáng/tối thì vẽ dày cho mép sáng chạy mượt.
-      const fps = window.themeWave ? 60 : scrollYCached >= winH ? 15 : frameMs > 35 ? 20 : 30;
-      const interval = 1000 / fps;
-      const elapsed = lastDraw ? Math.min(now - lastDraw, 100) : 1000 / 60;
-      render(now, elapsed * 0.06);
-      lastDraw = now;
-      drawnScroll = scrollYCached;
-      nextDraw = (now - nextDraw >= interval ? now : nextDraw) + interval;
-    }
+    render(now);
     rafId = requestAnimationFrame(loop);
   }
 
@@ -795,19 +806,19 @@
     if (document.hidden) {
       cancelAnimationFrame(rafId);
       rafId = 0;
-    } else if (!reduce && !rafId) {
+    } else if (!reduce && !rafId && !root.classList.contains("plain")) {
       lastNow = performance.now();
-      lastDraw = nextDraw = 0;
       rafId = requestAnimationFrame(loop);
     }
   });
 
-  window.addEventListener("resize", () => {
+  function relayout() {
     resize();
     measure();
-    nextDraw = 0;
     if (reduce) render(start + 5000);
-  });
+  }
+  window.addEventListener("resize", relayout);
+  new ResizeObserver(relayout).observe(canvas); // effects.css tới muộn thì cỡ đo lần đầu bị sai
   if (!reduce) {
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("pointerdown", onPointer, { passive: true });

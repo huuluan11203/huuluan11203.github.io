@@ -1,6 +1,7 @@
-(function () {
+(async function () {
+  const root = document.documentElement;
   const box = document.getElementById("stars");
-  if (!box) return;
+  if (!box || root.classList.contains("plain")) return;
 
   // ---------------- Tuỳ chỉnh ----------------
   const AREA = 22000; // một ngôi sao cho mỗi bao nhiêu px² (lớn = thưa hơn)
@@ -34,7 +35,6 @@
   const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false });
   if (!gl) return; // không có WebGL thì cũng không có cực quang, chỉ còn nền tĩnh
 
-  const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isLight = () => root.dataset.theme === "light";
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -132,6 +132,9 @@
     gl.attachShader(program, shader);
   });
   gl.linkProgram(program);
+  // đợi card đồ hoạ dịch xong ở luồng riêng rồi mới hỏi kết quả, như aurora.js
+  const parallel = !reduce && gl.getExtension("KHR_parallel_shader_compile");
+  while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await new Promise(requestAnimationFrame);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.warn("Stars shader:", gl.getProgramInfoLog(program));
     return;
@@ -237,6 +240,7 @@
   let drawnAt = 0;
   let scrolledAt = -Infinity;
   function frame(now) {
+    if (root.classList.contains("plain")) return; // aurora.js vừa bỏ nền động trên máy này
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     const wave = window.themeWave;
@@ -275,7 +279,8 @@
     light = isLight();
     // sao băng đang bay thì tắt nhanh, vì màu của nó không hợp với nền mới
     box.querySelectorAll("i").forEach((streak) => streak.animate({ opacity: 0 }, { duration: 150, fill: "forwards" }));
-    draw();
+    if (reduce) draw();
+    drawnAt = 0; // vẽ lại ngay ở khung hình tới; vẽ luôn tại đây thì phải đo lại cả trang thêm một lần
     wake();
   });
   if (reduce) return;
@@ -312,6 +317,7 @@
     return null;
   }
   function meteor() {
+    if (root.classList.contains("plain")) return;
     const path = !document.hidden && !window.themeWave && findPath();
     if (path) {
       const streak = document.createElement("i");
