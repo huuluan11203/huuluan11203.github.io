@@ -55,11 +55,12 @@
     uniform vec4 uLens;    // tâm vùng hút, bán kính, độ mạnh
     uniform float uClock;
     uniform float uLight;  // 1 = đang ở chế độ sáng
-    uniform vec4 uWave;    // đang đổi sáng/tối: tâm, bán kính, bề rộng mép của quầng sáng (px); bề rộng 0 = không đổi
+    uniform vec4 uWave;    // đang đổi sáng/tối: tâm (px) và hai số edge của theme.js; số cuối 0 = không đổi
     uniform float uCalm;
     uniform sampler2D uSky; // cực quang vừa vẽ, chỉ dùng ở chế độ sáng
     uniform vec2 uSkyView;  // cỡ của cực quang trên màn hình (px)
     uniform vec4 uGlass[${glassNodes.length}]; // khung kính: trái, trên, phải, dưới (px)
+    uniform vec2 uPlanet; // hành tinh của aurora.js: tâm y, bán kính (px); bán kính 0 = không có
     uniform vec4 uLabel[${labelNodes.length}]; // khung chữ nhỏ
     varying vec4 vColor;   // màu, độ sáng
     varying vec4 vForm;    // bán kính, tầm tia, cỡ ô vẽ (px thật), độ rõ của tia
@@ -79,7 +80,7 @@
       at += to * min(0.9, ${PULL.toFixed(3)} * aKind.y * near * k * (3.0 - 2.0 * k));
 
       float day = uLight; // ngôi sao này đang ở nửa sáng (1) hay nửa tối (0)
-      if (uWave.w > 0.0) day = smoothstep(0.0, 1.0, (uWave.z - distance(at, uWave.xy)) / uWave.w);
+      if (uWave.w != 0.0) day = smoothstep(0.0, 1.0, (uWave.z - distance(at, uWave.xy)) / uWave.w);
       float ink = day; // 1 = mực trên giấy, 0 = ánh sáng
       if (day > 0.0) {
         vec3 sky = texture2D(uSky, at / uSkyView).rgb;
@@ -94,6 +95,7 @@
 
       float beat = 1.0 - aKind.z * (0.5 + 0.5 * sin(uClock * aKind.w + aStar.x * 90.0));
       float alpha = min(1.0, aStar.w * (1.0 - label) * beat + near * ${GLOW.toFixed(3)}) * uCalm * (1.0 - glass);
+      alpha *= smoothstep(-1.0, 1.0, distance(at, vec2(uView.x * 0.5, uPlanet.x)) - uPlanet.y);
       float radius = aStar.z * (1.0 + near * 0.7) * mix(1.0, 1.15, ink) * uDpr;
       float ray = smoothstep(${RAY_FROM.toFixed(3)}, ${(RAY_FROM + 0.18).toFixed(3)}, aStar.z + near * 0.25);
       float reach = max(3.0, ${RAY.toFixed(3)} * ray * (0.55 + 0.45 * beat)); // nhấp nháy thì tia dài ra ngắn lại
@@ -168,8 +170,8 @@
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 32, offset);
   });
-  const [uView, uDpr, uLens, uClock, uLight, uWave, uCalm, uSkyView, uGlass, uLabel] =
-    ["uView", "uDpr", "uLens", "uClock", "uLight", "uWave", "uCalm", "uSkyView", "uGlass", "uLabel"].map((name) => gl.getUniformLocation(program, name));
+  const [uView, uDpr, uLens, uClock, uLight, uWave, uCalm, uSkyView, uGlass, uLabel, uPlanet] =
+    ["uView", "uDpr", "uLens", "uClock", "uLight", "uWave", "uCalm", "uSkyView", "uGlass", "uLabel", "uPlanet"].map((name) => gl.getUniformLocation(program, name));
 
   // Sao nhìn dải sáng: aurora.js vẽ xong thì gọi, chép thẳng trong card đồ hoạ. Lúc chưa có gì thì coi như toàn giấy trắng.
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -198,25 +200,49 @@
   const mouse = { x: 0, y: 0, last: -Infinity, inside: false };
   const lens = { x: 0, y: 0, k: 0 }; // k = độ mạnh hiện tại 0..1
 
-  const edges = ({ left, top, right, bottom }) => [left, top, right, bottom];
+  // Khung kính và khung chữ nhỏ, đo một lần rồi dời theo trang cuộn: hỏi trình duyệt lại từng khung hình thì nó phải tính lại cả trang giữa chừng.
+  // Khối đang bay vào (reveal.js) thì vẫn đo từng khung hình; mở menu, đổi ngôn ngữ thì 0,2 giây đo một lần là kịp.
+  const MEASURE_MS = 200;
+  const frames = [...glassNodes, ...labelNodes].map((node) => ({ node, text: node.matches(".role, .hero-meta > span"), pinned: !!node.closest("header"), box: null }));
+  const edges = new Float32Array(frames.length * 4); // trái, trên, phải, dưới (px)
   const textRange = document.createRange();
-  function textEdges(node) {
-    textRange.selectNodeContents(node); // ôm sát dòng chữ, không lấy cả bề ngang của khối
-    return edges(textRange.getBoundingClientRect());
+  let scrolled = window.scrollY;
+  let measuredAt = -Infinity;
+  function measure() {
+    scrolled = window.scrollY;
+    for (const frame of frames) {
+      if (frame.text) textRange.selectNodeContents(frame.node); // ôm sát dòng chữ, không lấy cả bề ngang của khối
+      const { left, top, right, bottom } = (frame.text ? textRange : frame.node).getBoundingClientRect();
+      const from = frame.pinned ? 0 : scrolled; // thanh menu đứng yên khi cuộn
+      frame.box = [left, top + from, right, bottom + from];
+    }
+  }
+  function placeFrames() {
+    const now = performance.now();
+    if (now - measuredAt > MEASURE_MS || window.Reveal?.busy) {
+      measuredAt = now;
+      measure();
+    }
+    frames.forEach(({ pinned, box: [left, top, right, bottom] }, i) => {
+      const gone = pinned ? 0 : scrolled;
+      edges.set([left, top - gone, right, bottom - gone], i * 4);
+    });
+    gl.uniform4fv(uGlass, edges.subarray(0, glassNodes.length * 4));
+    gl.uniform4fv(uLabel, edges.subarray(glassNodes.length * 4));
   }
 
   function draw() {
-    const wave = window.themeWave; // theme.js: quầng sáng đang loang, mỗi ngôi sao tự biết mình ở nửa nào
+    const wave = window.themeWave; // theme.js: mép đang lan, mỗi ngôi sao tự biết mình ở nửa nào (tính theo hình tròn, sao nhỏ nên không thấy khác)
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform4f(uLens, lens.x, lens.y, reach, lens.k);
     gl.uniform1f(uClock, clock);
     gl.uniform1f(uLight, light ? 1 : 0);
-    if (wave) gl.uniform4f(uWave, wave.x, wave.y, wave.spread, wave.soft);
+    if (wave) gl.uniform4f(uWave, wave.x, wave.y, ...wave.edge);
     else gl.uniform4f(uWave, 0, 0, 0, 0);
-    const below = Math.min(1, Math.max(0, window.scrollY / h - 0.3) * 2); // 0 = đầu trang, 1 = các phần bên dưới
+    placeFrames();
+    const below = Math.min(1, Math.max(0, scrolled / h - 0.3) * 2); // 0 = đầu trang, 1 = các phần bên dưới
+    gl.uniform2fv(uPlanet, window.auroraPlanet || [-9, 0]);
     gl.uniform1f(uCalm, 1 - (1 - CALM) * below);
-    gl.uniform4fv(uGlass, Array.from(glassNodes, (node) => edges(node.getBoundingClientRect())).flat());
-    gl.uniform4fv(uLabel, Array.from(labelNodes, textEdges).flat());
     gl.drawArrays(gl.POINTS, 0, Math.min(MAX, Math.round((w * h) / AREA) * (DUST + 1)));
   }
 
@@ -231,6 +257,7 @@
     gl.uniform2f(uView, w, h);
     gl.uniform1f(uDpr, dpr);
     gl.uniform2f(uSkyView, w, h);
+    measuredAt = -Infinity;
     draw();
   }
 
@@ -273,6 +300,7 @@
   new ResizeObserver(resize).observe(box); // Safari có lúc chạy file này trước khi effects.css tới, nên cỡ đo lần đầu có thể sai
   window.addEventListener("scroll", () => {
     scrolledAt = performance.now();
+    scrolled = window.scrollY;
     if (reduce) draw();
   }, { passive: true });
   window.addEventListener("themechange", () => {

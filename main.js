@@ -36,7 +36,8 @@ function setLanguage(lang) {
   translations.forEach((node) => {
     if (node.textContent !== node.dataset[lang]) node.textContent = node.dataset[lang];
   });
-  languageButton.ariaLabel = "VI / EN – " + localize("Switch to English", "Chuyển sang tiếng Việt");
+  languageButton.title = localize("Switch to English", "Chuyển sang tiếng Việt");
+  languageButton.ariaLabel = localize("EN – ", "VI – ") + languageButton.title;
   updateThemeLabel();
   validateMessage();
   showVisits();
@@ -55,6 +56,10 @@ languageButton.addEventListener("click", () => {
   setLanguage(root.lang === "vi" ? "en" : "vi");
   savePreference("bhl_portfolio_lang", root.lang);
 });
+
+// The regular Vietnamese font loads only once the page shows Vietnamese text. Fetch it early,
+// or the first switch shows the text in another font for a moment.
+window.addEventListener("load", () => document.fonts.load('1em "Be Vietnam Pro"', "ữ"));
 
 themeButton.addEventListener("click", () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";

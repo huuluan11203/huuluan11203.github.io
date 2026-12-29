@@ -1,6 +1,7 @@
 // Vẽ nháp: lần đầu gặp một kiểu nội dung (kính khúc xạ, logo, bóng chữ, mảnh chữ đang mờ dần...) card đồ hoạ phải dừng lại
 // chuẩn bị, mỗi lần chừng 20 đến 100ms, và mấy lần đó dồn hết vào lượt cuộn đầu tiên. File này diễn thử cả ba mục một lượt,
-// gần như trong suốt, lúc màn mở đầu đã xong và chưa ai đụng gì, nên tới khi cuộn thì mọi thứ đã sẵn.
+// gần như trong suốt, lúc màn mở đầu đã xong và chưa ai đụng gì, nên tới khi cuộn thì mọi thứ đã sẵn. Rồi tới đầu trang lúc rê chuột vào nút
+// và lúc sang nền sáng: lần đầu rê chuột, bấm nút sáng/tối hay đổi ngôn ngữ cũng khựng hơn 0,1 giây như vậy.
 // Phải đứng ngay trước liquid-glass.js: file đó chỉ dựng kính cho những phần tử đã có lúc nó chạy.
 (function () {
   "use strict";
@@ -11,6 +12,8 @@
   // Từng món một cho mỗi lần khựng được ngắn. Món có kính để sau, chờ kính dựng xong.
   const PARTS = ["#about .split > div", ".technologies", ".profile", "#contact form", "#contact .split > div", "#skills .split"];
   const MOMENTS = [200, 400, 650, 900, 1300]; // Reveal.still (reveal.js) đứng hình hiệu ứng xuất hiện ở những thời điểm này (ms)
+  // Dáng của nút lúc rê chuột (effects.css): sáng lên, dải màu trong chữ, bóng sáng chung quanh.
+  const HOVER = { filter: "brightness(1.08)", color: "transparent", textShadow: "none", backgroundSize: "100% 100%", boxShadow: "inset 0 1px 1px #fff4, 0 0 18px #fff6, 0 0 44px #fff3" };
   // -------------------------------------------
 
   // Chỉ Chromium có kính khúc xạ. Điện thoại thì thôi: aurora.js thấy khung hình chậm sẽ tưởng máy yếu mà bỏ nền động.
@@ -31,6 +34,19 @@
   // Tấm lớn thì bỏ lớp nền: trình duyệt coi ảnh vệt sáng trên đó là nội dung lớn nhất của trang, điểm LCP (Lighthouse) tụt oan.
   // Không mất gì, các nút kính nhỏ cũng vẽ đúng những lớp nền ấy.
   stage.querySelectorAll(".glass:not(a, button)").forEach((el) => (el.style.background = "none"));
+  // Đầu trang: giữ nguyên id, vì mấy nút trên cùng được tô theo id. Ảnh thì đang hiện sẵn trên trang, không cần.
+  const top = document.querySelector("#home").cloneNode(true);
+  top.style.cssText = "position:absolute;inset:0 0 auto;will-change:transform";
+  top.querySelector("picture").remove();
+  top.prepend(document.querySelector("header").cloneNode(true));
+  const name = top.querySelector("h1");
+  const layer = document.createElement("div"); // tên có lúc nằm trong một lớp riêng: khi cuộn, khi theme.js chẻ đôi nó
+  layer.style.cssText = "will-change:transform;scale:.7"; // thu nhỏ: bằng cỡ tên thật thì trình duyệt coi nó là nội dung lớn nhất của trang, LCP tụt oan
+  name.replaceWith(layer);
+  layer.append(name);
+  // chữ đang mờ dần trong khung bo góc, như các món trong thẻ hồ sơ lúc xuất hiện
+  top.querySelectorAll(".button > *").forEach((el) => (el.style.cssText = "will-change:transform;opacity:.9"));
+  stage.append(top);
   document.body.append(stage);
 
   let calmAt = 0;
@@ -45,6 +61,25 @@
 
   const frame = () => new Promise(requestAnimationFrame);
   const raw = ".glass:not(.is-refract, .is-glass-nested)"; // kính chưa dựng xong
+
+  async function drawTop() {
+    const hold = async (ms) => {
+      for (const end = performance.now() + ms; performance.now() < end && !busy(); ) await frame();
+    };
+    window.warming = true;
+    top.style.visibility = "visible";
+    stage.style.opacity = 0; // tên to, cũng bị tính vào LCP: bày xong lúc trong suốt hẳn rồi mới cho hiện
+    await hold(100);
+    stage.style.opacity = SEE;
+    await frame();
+    top.querySelectorAll(".button, #language").forEach((button) => Object.assign(button.style, HOVER));
+    await hold(800); // dải màu trong chữ trễ 0,3 giây mới hiện, rồi còn chờ card đồ hoạ
+    top.dataset.theme = "light";
+    await hold(300);
+    top.style.visibility = "";
+    window.warming = false;
+    return !busy();
+  }
 
   // Trả về false nếu bị ngắt giữa chừng.
   async function draw(part) {
@@ -79,12 +114,12 @@
   }
 
   async function run() {
-    for (const part of parts) {
+    for (const step of [...parts.map((part) => () => draw(part)), drawTop]) {
       do {
         while (busy()) await new Promise((done) => setTimeout(done, calmAt - performance.now()));
         await new Promise((done) => requestIdleCallback(done));
         stage.style.display = "";
-      } while (!(await draw(part)));
+      } while (!(await step()));
     }
   }
 

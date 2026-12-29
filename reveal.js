@@ -221,6 +221,7 @@
 
   // Cho warm.js: đứng hình các khối nằm trong part ở đúng thời điểm ms kể từ lúc chúng ló vào. Không có ms: dọn sạch, về như lúc diễn xong.
   window.Reveal = {
+    get busy() { return running.size > 0; }, // cho stars.js: đang có khối bay vào
     still(part, ms) {
       const mine = [...scenes.keys()].filter((el) => part.contains(el));
       mine.forEach((el) => running.get(el)?.());

@@ -34,14 +34,15 @@
       // Mở màn: chạy mỗi lần mở hoặc tải lại trang. Tab mở ngầm thì bỏ qua vì lúc chuyển sang xem đã chạy xong.
       if (!document.hidden) document.documentElement.classList.add("opening");
     </script>
-    <link rel="stylesheet" href="effects.css?v=4" />
-    <link rel="stylesheet" href="styles.css?v=3" />
-    <script src="main.js?v=2" defer></script>
-    <script src="reveal.js" defer></script>
-    <script src="theme.js?v=3" defer></script>
-    <script src="stars.js?v=3" defer fetchpriority="low"></script>
-    <script src="aurora.js?v=4" defer fetchpriority="low"></script>
-    <script src="warm.js" defer fetchpriority="low"></script>
+    <link rel="stylesheet" href="effects.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=4" />
+    <script src="main.js?v=3" defer></script>
+    <script src="reveal.js?v=2" defer></script>
+    <script src="theme.js?v=4" defer></script>
+    <script src="toggle.js" defer></script>
+    <script src="stars.js?v=4" defer fetchpriority="low"></script>
+    <script src="aurora.js?v=5" defer fetchpriority="low"></script>
+    <script src="warm.js?v=2" defer fetchpriority="low"></script>
     <script src="liquid-glass.js" defer fetchpriority="low"></script>
   </head>
   <body>
@@ -66,17 +67,11 @@
     <header class="site-header">
       <div class="container header-inner">
         <div class="settings">
-          <button id="language" class="glass" type="button" aria-label="VI / EN – Chuyển sang tiếng Việt">
-            <span lang="vi">VI</span> <span aria-hidden="true">/</span> <span lang="en">EN</span>
+          <button id="language" class="glass" type="button" title="Chuyển sang tiếng Việt" aria-label="VI – Chuyển sang tiếng Việt">
+            <span lang="vi">VI</span><span lang="en">EN</span>
           </button>
-          <button id="theme" class="circle glass" type="button" aria-label="Switch to light mode">
-            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4.5"/>
-              <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5m0-15.6-1.5 1.5M5.7 18.3l-1.5 1.5"/>
-            </svg>
-            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/>
-            </svg>
+          <button id="theme" class="glass" type="button" aria-label="Switch to light mode">
+            <span class="specks"></span><span class="sun"></span><span class="moon"><canvas></canvas></span>
           </button>
           <button id="menu-toggle" class="glass" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
             <span></span><span></span>
